@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# 빌드 산출물 (Release에 첨부)
+build/
+dist/
+*.spec
+
+# 실행 로그 (샘플만 커밋)
+logs/
+*.log
+
+# OS · 에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# CAD 임시 파일
+~$*
+*.bak
+*.tmp
+
+# 대용량 영상 (Release에 첨부)
+simulation/videos/*.mp4
+simulation/videos/*.mov

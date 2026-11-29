@@ -1,0 +1,8 @@
+numpy
+scipy
+matplotlib
+opencv-python
+PySide6
+pyqtgraph
+pyinstaller
+pytest
