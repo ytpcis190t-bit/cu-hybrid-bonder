@@ -125,3 +125,63 @@ def test_fast_forward_only_in_steady_hold(app):
     events = [r["event"] for r in seq.logger.rows]
     assert any("빨리감기 합계" in e and "BOND" in e for e in events)
     assert not any("빨리감기" in e and ("TACK" in e or "PUMPDOWN" in e) for e in events)
+
+
+# ── 11·12번: 비전 정렬 탭, 수율 예측 탭 ─────────────────────
+def make_full(app):
+    from software.control.aligner import SimAligner
+    from software.hmi.main import yield_with_sensitivity
+    seq = ProcessSequencer(Recipe(), aligner=SimAligner(seed=1),
+                           yield_fn=lambda r: yield_with_sensitivity(r, n_wafers=30, n_sweep=10))
+    ctl = SimController(ProcessRuntime(StubBackend(seed=0), seq))
+    win = MainWindow(ctl)
+    win.timer.stop()
+    return ctl, win
+
+
+def test_vision_tab_shows_images_and_history(app):
+    ctl, win = make_full(app)
+    set_quick(win)
+    win.on_start()
+    ctl.submit(Cmd.SET_SIM_SPEED, 60)
+    run_until(ctl, win, {Step.TACK, Step.FAULT})
+    hist = ctl.rt.seq.aligner.history
+    assert len(hist) >= 1 and hist[-1]["ok"]
+    assert win.vision.table.rowCount() == len(hist)
+    view = win.vision.views[("top", 0)]
+    assert view.img.image is not None and view.img.image.shape == (160, 160)
+    assert len(view.cross.xData) == 4                        # 검출 십자선
+    assert "캘리브레이션" in win.vision.info.text()
+
+
+def test_yield_tab_shows_map_and_sweeps(app):
+    ctl, win = make_full(app)
+    set_quick(win)
+    win.on_start()
+    ctl.submit(Cmd.SET_SIM_SPEED, 60)
+    assert run_until(ctl, win, {Step.DONE, Step.FAULT}) == Step.DONE
+    yt = win.yield_tab
+    assert "예측 수율" in yt.headline.text()
+    assert len(yt.dies.data) == 137
+    x, y = yt.l_rq.getData()
+    assert len(x) == 8 and y[0] >= y[-1]                     # Rq 가 커질수록 수율 감소
+    yt.mode.setCurrentIndex(1)                               # 면적률 지도로 전환
+    assert len(yt.dies.data) == 137
+
+
+def test_new_start_resets_alignment_and_yield(app):
+    ctl, win = make_full(app)
+    set_quick(win)
+    win.on_start()
+    ctl.submit(Cmd.SET_SIM_SPEED, 60)
+    run_until(ctl, win, {Step.DONE})
+    win.on_start()
+    ctl.advance(0.05)
+    win.refresh()
+    assert ctl.rt.seq.aligner.history == []
+    assert ctl.rt.seq.yield_result is None
+    assert yt_empty(win)
+
+
+def yt_empty(win):
+    return len(win.yield_tab.dies.data) == 0
