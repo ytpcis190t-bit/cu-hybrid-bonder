@@ -14,6 +14,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
+
+def _clamp(x, lo, hi):
+    """스칼라 범위 제한 (np.clip 보다 약 20배 빠름 — 1 ms 루프에서 매 틱 여러 번 부름)."""
+    return lo if x < lo else hi if x > hi else float(x)
+
 SIGMA_SB = 5.670e-8  # 슈테판–볼츠만 상수 [W/m²K⁴]
 
 
@@ -59,7 +64,7 @@ class HeadThermal:
 
     def step(self, dt_s, heater_duty, n2_on=False):
         p = self.p
-        power = p.p_max_w * float(np.clip(heater_duty, 0.0, 1.0))
+        power = p.p_max_w * _clamp(heater_duty, 0.0, 1.0)
         q_macor, q_rad, q_n2 = self.losses_w(n2_on)
         q_c = p.g_contact_w_k * (self.t_heater_c - self.t_tool_c)
         self.t_heater_c += dt_s * (power - q_macor - q_c) / p.c_heater_j_k
@@ -74,7 +79,7 @@ class ChuckThermal:
 
     def step(self, dt_s, heater_duty):
         p = self.p
-        power = p.p_max_w * float(np.clip(heater_duty, 0.0, 1.0))
+        power = p.p_max_w * _clamp(heater_duty, 0.0, 1.0)
         self.t_c += dt_s * (power - p.g_loss_w_k * (self.t_c - p.t_amb_c)) / p.c_j_k
         return self.t_c
 

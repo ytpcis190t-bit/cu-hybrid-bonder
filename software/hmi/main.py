@@ -1,7 +1,7 @@
 """HMI 실행:  python -m software.hmi.main   (저장소 최상위 폴더에서)
 
 옵션
-    --backend stub|sil   장비 선택. sil 은 고민수의 SilBackend 가 완성된 뒤 사용
+    --delay-ms N         SIL 통신 지연 (기본 5 ms). 8 ms 넘으면 A901 경고, 11 ms 넘으면 A902 로 가압 거부
     --seed N             난수 시드 (같은 값이면 같은 결과)
     --log-dir DIR        공정 로그 CSV 폴더 (기본 logs)
     --screenshot PATH    화면 없이 데모를 돌려 창을 PNG 로 저장하고 종료 (보고서·확인용)
@@ -34,13 +34,11 @@ def yield_with_sensitivity(recipe, n_wafers=100, n_sweep=30):
     return res
 
 
-def build_runtime(backend="stub", seed=0, log_dir="logs"):
-    if backend == "sil":
-        from software.firmware_sil.backend import SilBackend
-        be, name = SilBackend(seed=seed), "SIL 펌웨어 (SilBackend)"
-    else:
-        from software.control.stub_backend import StubBackend
-        be, name = StubBackend(seed=seed), "임시 대역 (StubBackend)"
+def build_runtime(seed=0, log_dir="logs", delay_ms=5.0):
+    """SIL 장비(고민수 펌웨어 + 통신 지연 + HW 인터록 + 플랜트) + 시퀀서."""
+    from software.firmware_sil.backend import SilBackend
+    be = SilBackend(seed=seed, delay_s=delay_ms / 1000)
+    name = f"SIL 펌웨어 + HW 인터록 (통신 지연 {delay_ms:g} ms)"
     seq = ProcessSequencer(Recipe(), aligner=SimAligner(seed=seed),
                            yield_fn=yield_with_sensitivity,
                            logger=ProcessLogger(folder=log_dir))
@@ -59,7 +57,7 @@ def _pick_font(app):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Cu–Cu 하이브리드 TC 본더 HMI")
-    ap.add_argument("--backend", choices=["stub", "sil"], default="stub")
+    ap.add_argument("--delay-ms", type=float, default=5.0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--log-dir", default="logs")
     ap.add_argument("--screenshot", default=None)
@@ -72,7 +70,7 @@ def main(argv=None):
 
     app = QApplication.instance() or QApplication(sys.argv)
     _pick_font(app)
-    rt, name = build_runtime(args.backend, args.seed, args.log_dir)
+    rt, name = build_runtime(args.seed, args.log_dir, args.delay_ms)
     ctl = SimController(rt)
     win = MainWindow(ctl, name)
 

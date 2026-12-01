@@ -1,6 +1,6 @@
-"""SIL 펌웨어 완료 기준 시험 (담당: 고민수, docs/sil_firmware_guide.md 4장).
+"""SIL 장비 완료 기준 시험 (docs/sil_firmware_guide.md 4장, 작업 13–15).
 
-software/firmware_sil/backend.py 에 SilBackend 가 생기기 전에는 전부 건너뛴다.
+SilBackend = 고민수 펌웨어 + 통신 지연 + HW 인터록 회로 + 플랜트. 시퀀서와 연결해 확인한다.
 """
 import pytest
 
@@ -48,7 +48,7 @@ def make_runtime():
 def test_full_process_reaches_done():
     rt = make_runtime()
     rt.command(Cmd.START)
-    assert rt.until_step(Step.DONE, Step.FAULT, max_s=300)
+    assert rt.until_step(Step.DONE, Step.FAULT, max_s=400)
     assert rt.seq.step == Step.DONE, rt.seq.alarms.visible()
 
 
@@ -56,19 +56,27 @@ def test_full_process_reaches_done():
 def at_bond():
     rt = make_runtime()
     rt.command(Cmd.START)
-    assert rt.run_until(lambda r: r.seq.step == Step.BOND and r.seq.hold_t is not None, 200)
+    assert rt.run_until(lambda r: r.seq.step == Step.BOND and r.seq.hold_t is not None, 300)
     return rt
 
 
-@pytest.mark.parametrize("fault", ["door_open", "estop", "coolant_low", "h2_leak"])
-def test_hw_interlocks(at_bond, fault):
+@pytest.mark.parametrize("fault", ["door_open", "estop", "overload"])
+def test_sr1_interlocks(at_bond, fault):
     at_bond.command(Cmd.INJECT_FAULT, fault)
     at_bond.run_for(0.2)
     assert at_bond.seq.step == Step.FAULT
     assert at_bond.fw.hw_heater_cut and at_bond.fw.sto_active
 
 
-@pytest.mark.parametrize("fault", ["overload", "cam_in"])
+@pytest.mark.parametrize("fault", ["coolant_low", "h2_leak"])
+def test_sr2_interlocks(at_bond, fault):
+    at_bond.command(Cmd.INJECT_FAULT, fault)
+    at_bond.run_for(0.2)
+    assert at_bond.seq.step == Step.FAULT
+    assert at_bond.fw.hw_heater_cut and not at_bond.fw.sto_active
+
+
+@pytest.mark.parametrize("fault", ["overload_sw", "cam_in"])
 def test_sw_interlocks_retract(at_bond, fault):
     at_bond.command(Cmd.INJECT_FAULT, fault)
     at_bond.run_for(1.2)

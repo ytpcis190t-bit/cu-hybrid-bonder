@@ -1,0 +1,23 @@
+{
+  "_note": "복원본 (2026-12-01, 최인수). 고민수 원본이 main 에 올라오지 않아 인터페이스 규약 v0.4 7.3·8장, docs/sil_crosscheck.md 의 값으로 다시 만듦. 고민수 원본이 있으면 이 파일을 덮어쓸 것 (키 이름은 hw_interlock.py · plant.py 가 읽는 것과 같음).",
+  "interlock_hw": {
+    "IL_ESTOP": {"group": "SR1", "alarm": "A001"},
+    "IL_DOOR": {"group": "SR1", "alarm": "A002", "inputs": ["door1_closed", "door2_closed"]},
+    "IL_OVERLOAD": {"group": "SR1", "alarm": "A005", "hw_trip_n": 90.0, "sw_trip_n": 55.0,
+                    "basis": "로드셀 100 N FS 보호, 앰프 아날로그 비교기"},
+    "IL_OVERTEMP": {"group": "SR2", "alarm": "A003", "hw_trip_c": 430.0, "sw_trip_c": 410.0,
+                    "tc_diff_c": 15.0, "basis": "TC2 한계 제어기 + 바이메탈 서모스탯 430 °C"},
+    "IL_COOLANT": {"group": "SR2", "alarm": "A004", "hw_trip_lpm": 1.0, "nominal_lpm": 2.0},
+    "IL_H2_LEAK": {"group": "SR2", "alarm": "A006", "also_cuts_gas": true}
+  },
+  "timing_budget_ms": {"sto": 26, "heater": 37},
+  "sensors": {
+    "loadcell_n": {"fs_n": 100.0, "noise_sigma_n": 0.03, "adc_bits": 24, "sps": 4000},
+    "tc_tool_c": {"tau_s": 0.3, "redundant": true},
+    "z_enc_mm": {"stroke_mm": 65.0, "resolution_um": 0.1},
+    "coolant_lpm": {"nominal_lpm": 2.0},
+    "p_chamber_torr": {"p_ult_torr": 5e-4, "tau_s": 9.4, "volume_l": 11.3,
+                       "basis": "2단 로터리 5 m³/h, 유효 1.2 L/s [가정] → 10⁻³ Torr 약 133 s"}
+  },
+  "camera": {"safe_descent_mm": 15.0}
+}

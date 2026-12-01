@@ -10,13 +10,18 @@ from dataclasses import dataclass
 import numpy as np
 
 
+def _clamp(x, lo, hi):
+    """스칼라 범위 제한 (np.clip 보다 약 20배 빠름 — 1 ms 루프에서 매 틱 여러 번 부름)."""
+    return lo if x < lo else hi if x > hi else float(x)
+
+
 @dataclass
 class Limits:
     lo: float = -np.inf
     hi: float = np.inf
 
     def clip(self, x):
-        return float(np.clip(x, self.lo, self.hi))
+        return _clamp(x, self.lo, self.hi)
 
 
 class PID:

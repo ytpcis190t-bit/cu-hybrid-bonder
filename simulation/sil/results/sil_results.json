@@ -1,0 +1,595 @@
+{
+ "bond_cycle": {
+  "delay_ms": 5.0,
+  "t_reach_249c_s": 8.83,
+  "temp_overshoot_c": 0.9296,
+  "temp_hold_band_c": 1.0992,
+  "contact_t_s": 16.12,
+  "force_overshoot_n": 0.0306,
+  "force_hold_band_n": 0.0306,
+  "cool_250_to_100_s": 23.69,
+  "alarms": {},
+  "hw_trips": {},
+  "fw_trips": [],
+  "rtt_ms": 6.0
+ },
+ "delay_sweep": {
+  "guard_off": [
+   {
+    "delay_ms": 2,
+    "guard": false,
+    "force_overshoot_n": 0.0202,
+    "force_hold_band_n": 0.0202,
+    "diverged": false,
+    "rtt_ms": 3.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 5,
+    "guard": false,
+    "force_overshoot_n": 0.0237,
+    "force_hold_band_n": 0.0237,
+    "diverged": false,
+    "rtt_ms": 6.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 8,
+    "guard": false,
+    "force_overshoot_n": 0.033,
+    "force_hold_band_n": 0.033,
+    "diverged": false,
+    "rtt_ms": 9.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 10,
+    "guard": false,
+    "force_overshoot_n": 0.1337,
+    "force_hold_band_n": 0.0432,
+    "diverged": false,
+    "rtt_ms": 11.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 12,
+    "guard": false,
+    "force_overshoot_n": 3.7376,
+    "force_hold_band_n": 0.0674,
+    "diverged": false,
+    "rtt_ms": 13.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 13,
+    "guard": false,
+    "force_overshoot_n": 8.2014,
+    "force_hold_band_n": 1.0693,
+    "diverged": false,
+    "rtt_ms": 14.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 14,
+    "guard": false,
+    "force_overshoot_n": 46.5424,
+    "force_hold_band_n": 13.2717,
+    "diverged": true,
+    "rtt_ms": 15.0,
+    "alarms": {
+     "A005": 5.937
+    },
+    "stopped": false
+   }
+  ],
+  "guard_on": [
+   {
+    "delay_ms": 2,
+    "guard": true,
+    "force_overshoot_n": 0.0202,
+    "force_hold_band_n": 0.0202,
+    "diverged": false,
+    "rtt_ms": 3.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 5,
+    "guard": true,
+    "force_overshoot_n": 0.0237,
+    "force_hold_band_n": 0.0237,
+    "diverged": false,
+    "rtt_ms": 6.0,
+    "alarms": {},
+    "stopped": false
+   },
+   {
+    "delay_ms": 8,
+    "guard": true,
+    "force_overshoot_n": 0.033,
+    "force_hold_band_n": 0.033,
+    "diverged": false,
+    "rtt_ms": 9.0,
+    "alarms": {
+     "A901": 0.01
+    },
+    "stopped": false
+   },
+   {
+    "delay_ms": 10,
+    "guard": true,
+    "force_overshoot_n": 0.1337,
+    "force_hold_band_n": 0.0432,
+    "diverged": false,
+    "rtt_ms": 11.0,
+    "alarms": {
+     "A901": 0.01
+    },
+    "stopped": false
+   },
+   {
+    "delay_ms": 12,
+    "guard": true,
+    "force_overshoot_n": null,
+    "force_hold_band_n": 44.0,
+    "diverged": true,
+    "rtt_ms": 13.0,
+    "alarms": {
+     "A901": 0.01,
+     "A902": 0.013
+    },
+    "stopped": true
+   },
+   {
+    "delay_ms": 13,
+    "guard": true,
+    "force_overshoot_n": null,
+    "force_hold_band_n": 44.0,
+    "diverged": true,
+    "rtt_ms": 14.0,
+    "alarms": {
+     "A901": 0.01,
+     "A902": 0.013
+    },
+    "stopped": true
+   },
+   {
+    "delay_ms": 14,
+    "guard": true,
+    "force_overshoot_n": null,
+    "force_hold_band_n": 44.0,
+    "diverged": true,
+    "rtt_ms": 15.0,
+    "alarms": {
+     "A901": 0.01,
+     "A902": 0.013
+    },
+    "stopped": true
+   }
+  ]
+ },
+ "fault_matrix": [
+  {
+   "name": "비상정지",
+   "fault": "estop",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "HW SR1",
+    "il": "IL_ESTOP",
+    "alarm": "A001",
+    "heater_off": true,
+    "sto": true,
+    "gas_off": true
+   },
+   "observed": {
+    "alarms": {
+     "A001": 20.001
+    },
+    "hw_trips": {
+     "IL_ESTOP": 20.001
+    },
+    "fw_trips": [],
+    "heater_off": true,
+    "heater_off_by": "HW",
+    "heater_off_ms": 36.0,
+    "sto": true,
+    "sto_ms": 25.0,
+    "gas_off": true,
+    "force_peak_n": 44.0099,
+    "force_end_n": 33.5312,
+    "z_change_mm": -0.0,
+    "z_end_mm": 60.001,
+    "t_tool_peak_c": 250.4615
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "hw_il": true
+   },
+   "pass": true
+  },
+  {
+   "name": "도어 열림",
+   "fault": "door_open",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "HW SR1",
+    "il": "IL_DOOR",
+    "alarm": "A002",
+    "heater_off": true,
+    "sto": true,
+    "gas_off": true
+   },
+   "observed": {
+    "alarms": {
+     "A002": 20.001
+    },
+    "hw_trips": {
+     "IL_DOOR": 20.001
+    },
+    "fw_trips": [],
+    "heater_off": true,
+    "heater_off_by": "HW",
+    "heater_off_ms": 36.0,
+    "sto": true,
+    "sto_ms": 25.0,
+    "gas_off": true,
+    "force_peak_n": 44.0099,
+    "force_end_n": 33.5312,
+    "z_change_mm": -0.0,
+    "z_end_mm": 60.001,
+    "t_tool_peak_c": 250.4615
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "hw_il": true
+   },
+   "pass": true
+  },
+  {
+   "name": "과하중 58 N (SW 단)",
+   "fault": "overload",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "SW 펌웨어",
+    "il": "IL_OVERLOAD",
+    "alarm": "A005",
+    "heater_off": false,
+    "sto": false,
+    "gas_off": false,
+    "retreat": true
+   },
+   "observed": {
+    "alarms": {
+     "A005": 20.004
+    },
+    "hw_trips": {},
+    "fw_trips": [
+     "IL_OVERLOAD"
+    ],
+    "heater_off": false,
+    "heater_off_by": null,
+    "heater_off_ms": null,
+    "sto": false,
+    "sto_ms": null,
+    "gas_off": false,
+    "force_peak_n": 58.0099,
+    "force_end_n": 0.0,
+    "z_change_mm": -0.4999,
+    "z_end_mm": 59.501,
+    "t_tool_peak_c": 250.4615
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "retreat": true
+   },
+   "pass": true
+  },
+  {
+   "name": "과하중 104 N (HW 단)",
+   "fault": "overload",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "HW SR1",
+    "il": "IL_OVERLOAD",
+    "alarm": "A005",
+    "heater_off": true,
+    "sto": true,
+    "gas_off": true
+   },
+   "observed": {
+    "alarms": {
+     "A005": 20.001
+    },
+    "hw_trips": {
+     "IL_OVERLOAD": 20.001
+    },
+    "fw_trips": [
+     "IL_OVERLOAD"
+    ],
+    "heater_off": true,
+    "heater_off_by": "HW",
+    "heater_off_ms": 36.0,
+    "sto": true,
+    "sto_ms": 25.0,
+    "gas_off": true,
+    "force_peak_n": 104.0099,
+    "force_end_n": 85.6446,
+    "z_change_mm": -0.0039,
+    "z_end_mm": 59.997,
+    "t_tool_peak_c": 250.4615
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "hw_il": true
+   },
+   "pass": true
+  },
+  {
+   "name": "냉각수 부족",
+   "fault": "coolant_low",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "HW SR2",
+    "il": "IL_COOLANT",
+    "alarm": "A004",
+    "heater_off": true,
+    "sto": false,
+    "gas_off": false,
+    "z_kept": true
+   },
+   "observed": {
+    "alarms": {
+     "A004": 20.001
+    },
+    "hw_trips": {
+     "IL_COOLANT": 20.001
+    },
+    "fw_trips": [],
+    "heater_off": true,
+    "heater_off_by": "HW",
+    "heater_off_ms": 36.0,
+    "sto": false,
+    "sto_ms": null,
+    "gas_off": false,
+    "force_peak_n": 44.0287,
+    "force_end_n": 43.9949,
+    "z_change_mm": 0.0008,
+    "z_end_mm": 60.0017,
+    "t_tool_peak_c": 250.4615
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "z_kept": true,
+    "hw_il": true
+   },
+   "pass": true
+  },
+  {
+   "name": "H2 누설",
+   "fault": "h2_leak",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "HW SR2",
+    "il": "IL_H2_LEAK",
+    "alarm": "A006",
+    "heater_off": true,
+    "sto": false,
+    "gas_off": true,
+    "z_kept": true
+   },
+   "observed": {
+    "alarms": {
+     "A006": 20.001
+    },
+    "hw_trips": {
+     "IL_H2_LEAK": 20.001
+    },
+    "fw_trips": [],
+    "heater_off": true,
+    "heater_off_by": "HW",
+    "heater_off_ms": 36.0,
+    "sto": false,
+    "sto_ms": null,
+    "gas_off": true,
+    "force_peak_n": 44.0287,
+    "force_end_n": 43.9949,
+    "z_change_mm": 0.0008,
+    "z_end_mm": 60.0017,
+    "t_tool_peak_c": 250.4615
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "z_kept": true,
+    "hw_il": true
+   },
+   "pass": true
+  },
+  {
+   "name": "열전대 열화 (TC1 −25 °C)",
+   "fault": "tc_drift",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "SW 펌웨어",
+    "il": "IL_OVERTEMP",
+    "alarm": "A003",
+    "heater_off": true,
+    "sto": false,
+    "gas_off": false,
+    "retreat": true
+   },
+   "observed": {
+    "alarms": {
+     "A003": 20.004
+    },
+    "hw_trips": {},
+    "fw_trips": [
+     "IL_OVERTEMP"
+    ],
+    "heater_off": true,
+    "heater_off_by": "SW",
+    "heater_off_ms": 9.0,
+    "sto": false,
+    "sto_ms": null,
+    "gas_off": false,
+    "force_peak_n": 44.0099,
+    "force_end_n": 0.0,
+    "z_change_mm": -0.4999,
+    "z_end_mm": 59.501,
+    "t_tool_peak_c": 250.4615
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "retreat": true
+   },
+   "pass": true
+  },
+  {
+   "name": "히터 MOSFET 단락",
+   "fault": "heater_short",
+   "t_inj": 20.0,
+   "expected": {
+    "layer": "SW 감시 → HW SR1",
+    "il": "HEATER_WATCH",
+    "alarm": "A010",
+    "heater_off": true,
+    "sto": true,
+    "gas_off": true
+   },
+   "observed": {
+    "alarms": {
+     "A010": 20.917
+    },
+    "hw_trips": {},
+    "fw_trips": [
+     "HEATER_WATCH"
+    ],
+    "heater_off": true,
+    "heater_off_by": "HW",
+    "heater_off_ms": 954.0,
+    "sto": true,
+    "sto_ms": 943.0,
+    "gas_off": true,
+    "force_peak_n": 44.0632,
+    "force_end_n": 0.0,
+    "z_change_mm": -0.0283,
+    "z_end_mm": 59.9727,
+    "t_tool_peak_c": 303.6913
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true
+   },
+   "pass": true
+  },
+  {
+   "name": "하강 중 카메라 진입",
+   "fault": "cam_in",
+   "t_inj": 12.3,
+   "expected": {
+    "layer": "SW 펌웨어",
+    "il": "IL_CAM_HEAD",
+    "alarm": "A008",
+    "heater_off": false,
+    "sto": false,
+    "gas_off": false,
+    "z_stop_mm": 15.0
+   },
+   "observed": {
+    "alarms": {
+     "A008": 12.51
+    },
+    "hw_trips": {},
+    "fw_trips": [
+     "IL_CAM_HEAD"
+    ],
+    "heater_off": false,
+    "heater_off_by": null,
+    "heater_off_ms": null,
+    "sto": false,
+    "sto_ms": null,
+    "gas_off": false,
+    "force_peak_n": 0.0,
+    "force_end_n": 0.0,
+    "z_change_mm": 4.3,
+    "z_end_mm": 15.18,
+    "t_tool_peak_c": 251.0993
+   },
+   "checks": {
+    "alarm": true,
+    "heater": true,
+    "sto": true,
+    "gas": true,
+    "z_stop": true
+   },
+   "pass": true
+  }
+ ],
+ "runaway_layers": [
+  {
+   "layer": "바이메탈 서모스탯만",
+   "heater_peak_c": 718.1301,
+   "tool_peak_c": 706.8506,
+   "alarms": {
+    "A003": 17.297
+   },
+   "hw_trips": {
+    "IL_OVERTEMP": 17.297
+   }
+  },
+  {
+   "layer": "+ TC2 한계 제어기 430 °C",
+   "heater_peak_c": 477.2281,
+   "tool_peak_c": 467.4639,
+   "alarms": {
+    "A003": 13.377
+   },
+   "hw_trips": {
+    "IL_OVERTEMP": 13.377
+   }
+  },
+  {
+   "layer": "+ 펌웨어 히터 감시 (SW)",
+   "heater_peak_c": 320.0462,
+   "tool_peak_c": 303.6044,
+   "alarms": {
+    "A010": 10.921
+   },
+   "hw_trips": {}
+  }
+ ],
+ "fault_pass": "9/9",
+ "wall_time_s": 30.7,
+ "firmware_loop_calls": {
+  "force": 75000,
+  "temp": 7500
+ }
+}

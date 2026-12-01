@@ -1,6 +1,6 @@
 """공정 시퀀서 시험 — 작업 6·7·8번 (규약 4·6·8·9장).
 
-임시 대역 장비(StubBackend) + 디지털 트윈 플랜트로 전체 공정과 인터록을 확인한다.
+SIL 장비(SilBackend: 고민수 펌웨어 + 통신 지연 5 ms + HW 인터록 회로 + 플랜트)로 전체 공정과 인터록을 확인한다.
 시간을 줄이려고 본딩 직전 상태를 한 번 만들어 두고 테스트마다 복사해서 쓴다.
 """
 import copy
@@ -13,7 +13,7 @@ from software.control.logger import ProcessLogger
 from software.control.recipe import Cmd, Recipe
 from software.control.runtime import ProcessRuntime
 from software.control.sequencer import ProcessSequencer, Step
-from software.control.stub_backend import StubBackend
+from software.firmware_sil.backend import SilBackend
 from software.firmware_sil.signals import GasMode, Mode
 
 FAST = dict(purge_time_s=2, reduce_time_s=10, bond_time_min=0.2)
@@ -22,7 +22,7 @@ FAST = dict(purge_time_s=2, reduce_time_s=10, bond_time_min=0.2)
 def make_runtime(recipe=None, aligner=None, yield_fn=None, logger=None, seed=0):
     seq = ProcessSequencer(recipe or Recipe(name="test", **FAST), aligner=aligner or PerfectAligner(),
                            yield_fn=yield_fn, logger=logger)
-    return ProcessRuntime(StubBackend(seed=seed), seq)
+    return ProcessRuntime(SilBackend(seed=seed), seq)
 
 
 def codes(rt):
@@ -33,7 +33,7 @@ def codes(rt):
 def _at_bond_hold():
     rt = make_runtime()
     rt.command(Cmd.START)
-    assert rt.run_until(lambda r: r.seq.step == Step.BOND and r.seq.hold_t is not None, 200)
+    assert rt.run_until(lambda r: r.seq.step == Step.BOND and r.seq.hold_t is not None, 300)
     rt.run_for(1.0)
     return rt
 
@@ -94,66 +94,54 @@ def test_bond_conditions(at_bond):
         assert s.p_chamber_torr <= 1e-3
 
 
-# ── 인터록 (규약 8장) ───────────────────────────────────────
-@pytest.mark.parametrize("fault,code", [
-    ("door_open", "A002"), ("coolant_low", "A004"), ("estop", "A001"), ("h2_leak", "A006"),
-])
-def test_hw_interlock_trips_relay(at_bond, fault, code):
-    """HW 인터록: 안전 릴레이가 떨어져 히터 전원 차단 + STO (Z축은 그 자리에 정지)."""
+# ── 인터록 (규약 8장 · 회로도 WIR_02) ──────────────────────
+@pytest.mark.parametrize("fault,code", [("door_open", "A002"), ("estop", "A001"), ("overload", "A005")])
+def test_sr1_stop_group(at_bond, fault, code):
+    """SR1 정지군 (비상정지 · 도어 · 과하중 HW 90 N): 히터 · STO · 가스 차단, Z 는 그 자리에 정지."""
     rt = at_bond
     rt.command(Cmd.INJECT_FAULT, fault)
     rt.run_for(0.2)
-    assert rt.seq.step == Step.FAULT
-    assert code in codes(rt)
-    assert rt.sp.mode == Mode.SAFE
-    assert rt.fw.hw_heater_cut and rt.fw.sto_active
+    assert rt.seq.step == Step.FAULT and code in codes(rt)
+    assert rt.fw.hw_heater_cut and rt.fw.sto_active and not rt.fw.gas_power
     z0 = rt.sensors.z_enc_mm
     rt.run_for(1.0)
     assert abs(rt.sensors.z_enc_mm - z0) < 0.01
 
 
-@pytest.mark.parametrize("fault,code", [("cam_in", "A008"), ("overload", "A005")])
-def test_sw_interlock_retracts(at_bond, fault, code):
-    """SW 인터록: 펌웨어 SAFE 모드로 히터 OFF, Z 0.5 mm 후퇴 → 하중 해제."""
+@pytest.mark.parametrize("fault,code", [("coolant_low", "A004"), ("h2_leak", "A006")])
+def test_sr2_heat_group(at_bond, fault, code):
+    """SR2 가열 차단군 (냉각수 · H₂): 히터만 차단, STO 없음 (H₂ 는 가스도 차단)."""
     rt = at_bond
     rt.command(Cmd.INJECT_FAULT, fault)
     rt.run_for(0.2)
-    assert rt.seq.step == Step.FAULT
-    assert code in codes(rt)
-    assert rt.sp.mode == Mode.SAFE
-    rt.run_for(1.0)
+    assert rt.seq.step == Step.FAULT and code in codes(rt)
+    assert rt.fw.hw_heater_cut and not rt.fw.sto_active
+    assert rt.fw.gas_power == (fault != "h2_leak")
+
+
+@pytest.mark.parametrize("fault,code", [("overload_sw", "A005"), ("cam_in", "A008"), ("tc_drift", "A003")])
+def test_sw_guards_retract(at_bond, fault, code):
+    """펌웨어 감시 (과하중 SW 55 N · 카메라 · 열전대 불일치): 안전 릴레이는 그대로, 0.5 mm 후퇴로 하중 해제."""
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, fault)
+    rt.run_for(1.5)
+    assert rt.seq.step == Step.FAULT and code in codes(rt)
+    assert rt.sensors.sr_stop_ok and not rt.fw.sto_active
     assert rt.sensors.loadcell_n < 1.0
 
 
-def test_hw_interlocks_cut_heater_power(at_bond):
+def test_heater_short_three_layer_protection(at_bond):
+    """히터 MOSFET 단락: 펌웨어 히터 감시(A010) → SW 정지 요청 → SR1 이 전원 차단. 툴이 350 °C 를 넘지 않는다."""
     rt = at_bond
-    rt.command(Cmd.INJECT_FAULT, "door_open")
-    rt.run_for(0.1)
-    assert rt.fw.hw_heater_cut and not rt.sensors.safety_relay_ok
-
-
-def test_h2_leak_closes_gas(at_bond):
-    rt = at_bond
-    rt.command(Cmd.INJECT_FAULT, "h2_leak")
-    rt.run_for(0.1)
-    assert rt.sp.gas_mode == GasMode.OFF
-
-
-def test_overtemp_two_layer_protection(at_bond):
-    """SSR 단락: 히터(툴보다 뜨거움)에 붙은 HW 서모스탯 430 °C 가 전원을 끊고,
-    SW 는 툴 410 °C · 열전대 불일치 · 서모스탯 신호로 FAULT. 어느 쪽이 먼저든 툴이 445 °C 를 넘지 않아야 한다."""
-    rt = at_bond
-    rt.command(Cmd.INJECT_FAULT, "overtemp")
-    peak, relay_dropped = 0.0, False
+    rt.command(Cmd.INJECT_FAULT, "heater_short")
+    peak, cut = 0.0, False
     for _ in range(300):
         rt.run_for(0.05)
         peak = max(peak, rt.backend.plant.head.t_tool_c)
-        relay_dropped |= not rt.sensors.safety_relay_ok
-    assert "A003" in codes(rt)
-    assert rt.seq.step == Step.FAULT
-    assert relay_dropped
-    assert peak < 445.0
-    assert rt.sensors.tc_tool_c < peak - 20      # 차단 후 식고 있음
+        cut |= rt.fw.hw_heater_cut
+    assert "A010" in codes(rt) and rt.seq.step == Step.FAULT
+    assert cut and peak < 350.0
+    assert rt.backend.plant.head.t_tool_c < peak - 20          # 차단 후 식고 있음
 
 
 def test_reset_requires_ack_and_cleared_cause(at_bond):
@@ -161,15 +149,17 @@ def test_reset_requires_ack_and_cleared_cause(at_bond):
     rt.command(Cmd.INJECT_FAULT, "door_open")
     rt.run_for(0.2)
     ok, msg = rt.command(Cmd.RESET)
-    assert not ok and "A002" in msg              # 확인 전
+    assert not ok and "A002" in msg                           # 확인 전
     rt.command(Cmd.ACK_ALARM)
     ok, _ = rt.command(Cmd.RESET)
-    assert not ok                                # 도어 아직 열림 (HW 입력)
-    rt.backend.clear_faults()                    # 도어 닫음
+    assert not ok                                             # 도어 아직 열림 (HW 입력)
+    ok, _ = rt.command(Cmd.CLEAR_FAULTS)                      # 도어 닫음
+    assert ok
     rt.run_for(0.1)
     ok, _ = rt.command(Cmd.RESET)
     assert ok and rt.seq.step == Step.IDLE
-    assert rt.sensors.safety_relay_ok or rt.backend.plant.relay_ok
+    rt.run_for(0.1)
+    assert rt.sensors.safety_relay_ok and not rt.fw.sto_active  # 안전 릴레이 재투입
 
 
 def test_qtime_exceeded_requalifies_then_faults(at_align):
@@ -181,6 +171,18 @@ def test_qtime_exceeded_requalifies_then_faults(at_align):
     rt.command(Cmd.INJECT_FAULT, "qtime_delay")
     rt.run_for(0.1)
     assert rt.seq.step == Step.FAULT and "A903" in codes(rt)
+
+
+def test_tack_has_no_overshoot(at_align):
+    """시퀀서 접촉 탐색(0.3 N) → 펌웨어 하중 제어 인계: 5 N 가접합이 튀지 않는다 (수정 전 6.5 N)."""
+    rt = at_align
+    peak = 0.0
+    while rt.seq.step != Step.PUMPDOWN and rt.t_s < 120:
+        rt.run_for(0.01)
+        if rt.seq.step == Step.TACK:
+            peak = max(peak, rt.backend.plant.axis.force_n)
+    assert rt.seq.step == Step.PUMPDOWN
+    assert peak < 5.5
 
 
 # ── 명령 (규약 4.2) ────────────────────────────────────────

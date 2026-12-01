@@ -23,10 +23,13 @@ from .controller import SimController
 from .tabs import VisionTab, YieldTab
 from .widgets import STEP_KO, InterlockPanel, RecipeForm, StepStrip, ValueTile
 
+# (고장 키, 버튼 이름, 담당 계층) — 고민수 교차 확인 docs/sil_crosscheck.md 와 같은 고장
 FAULT_BUTTONS = [
-    ("door_open", "도어 열림"), ("estop", "비상정지 버튼"), ("coolant_low", "냉각수 부족"),
-    ("h2_leak", "H₂ 누설"), ("overtemp", "히터 SSR 단락"), ("overload", "과하중"),
-    ("cam_in", "카메라 오진입"), ("qtime_delay", "Q-time 지연"),
+    ("door_open", "도어 열림", "SR1"), ("estop", "비상정지 버튼", "SR1"),
+    ("overload_sw", "과하중 58 N", "SW"), ("overload", "과하중 104 N", "SR1"),
+    ("coolant_low", "냉각수 부족", "SR2"), ("h2_leak", "H₂ 누설", "SR2"),
+    ("tc_drift", "열전대 열화", "SW"), ("heater_short", "히터 MOSFET 단락", "SW→SR1"),
+    ("cam_in", "카메라 오진입", "SW"), ("qtime_delay", "Q-time 지연", "SW"),
 ]
 
 pg.setConfigOptions(antialias=True, background="w", foreground=T.INK)
@@ -38,7 +41,7 @@ def _fmt_time(sec):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, controller: SimController, backend_name="임시 대역 (StubBackend)"):
+    def __init__(self, controller: SimController, backend_name="SIL 펌웨어 + HW 인터록"):
         super().__init__()
         self.ctl = controller
         self.setWindowTitle("Cu–Cu 하이브리드 TC 본더 — HMI")
@@ -229,7 +232,7 @@ class MainWindow(QMainWindow):
         self.alarm_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.alarm_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.alarm_table.setSelectionMode(QAbstractItemView.NoSelection)
-        self.alarm_table.setMinimumHeight(140)
+        self.alarm_table.setMinimumHeight(100)
         a.addWidget(self.alarm_table)
         row = QHBoxLayout()
         self.btn_ack = QPushButton("알람 확인")
@@ -249,11 +252,15 @@ class MainWindow(QMainWindow):
 
         g3 = QGroupBox("데모: 고장 주입")
         fg = QGridLayout(g3)
-        for i, (key, name) in enumerate(FAULT_BUTTONS):
-            b = QPushButton(name)
+        for i, (key, name, layer) in enumerate(FAULT_BUTTONS):
+            b = QPushButton(f"{name}  ·  {layer}")
             b.setObjectName("fault")
+            b.setToolTip(f"본딩 중 주입 → {layer} 계층이 막아야 함")
             b.clicked.connect(lambda _=False, k=key: self.ctl.submit(Cmd.INJECT_FAULT, k))
             fg.addWidget(b, i // 2, i % 2)
+        self.btn_clear = QPushButton("고장 원인 제거 (도어 닫기 · 냉각수 복구 …)")
+        self.btn_clear.clicked.connect(lambda: self.ctl.submit(Cmd.CLEAR_FAULTS))
+        fg.addWidget(self.btn_clear, (len(FAULT_BUTTONS) + 1) // 2, 0, 1, 2)
         v.addWidget(g3)
         return w
 
@@ -273,7 +280,7 @@ class MainWindow(QMainWindow):
         self._update_header(st, snap)
         self._update_tiles(st)
         self._update_buttons(st)
-        self.il.update_status(st.interlocks, snap["relay_ok"], snap["sto"])
+        self.il.update_status(st.interlocks, snap["hw"])
         self._update_alarms(st)
         self._update_events(snap["events"])
         self._update_results(snap["results"])

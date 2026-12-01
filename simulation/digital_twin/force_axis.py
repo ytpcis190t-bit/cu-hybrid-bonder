@@ -12,6 +12,11 @@ from dataclasses import dataclass
 import numpy as np
 
 
+def _clamp(x, lo, hi):
+    """스칼라 범위 제한 (np.clip 보다 약 20배 빠름 — 1 ms 루프에서 매 틱 여러 번 부름)."""
+    return lo if x < lo else hi if x > hi else float(x)
+
+
 @dataclass
 class ForceAxisParams:
     k_contact_n_m: float = 2.0e6     # 접촉 강성
@@ -45,18 +50,18 @@ class ForceAxis:
 
     def step(self, v_cmd_m_s, t_tool_c=25.0):
         p, dt = self.p, self.dt_s
-        v_cmd = float(np.clip(v_cmd_m_s, -p.v_max_m_s, p.v_max_m_s))
+        v_cmd = _clamp(v_cmd_m_s, -p.v_max_m_s, p.v_max_m_s)
         if self._cmd_buf is not None:
             delayed = self._cmd_buf[0]
             self._cmd_buf.append(v_cmd)
         else:
             delayed = v_cmd
         self.v_m_s += dt / p.servo_tau_s * (delayed - self.v_m_s)
-        self.z_m = float(np.clip(self.z_m + self.v_m_s * dt, 0.0, p.z_max_m))
+        self.z_m = _clamp(self.z_m + self.v_m_s * dt, 0.0, p.z_max_m)
         penetration = self.z_m - p.z_contact_m + self.thermal_expansion_m(t_tool_c)
         self.force_n = p.k_contact_n_m * max(0.0, penetration)
         return self.force_n
 
     def read_loadcell(self):
         f = self.force_n + self.rng.normal(0.0, self.p.loadcell_noise_n)
-        return float(np.clip(f, -self.p.loadcell_fs_n, self.p.loadcell_fs_n))
+        return _clamp(f, -self.p.loadcell_fs_n, self.p.loadcell_fs_n)

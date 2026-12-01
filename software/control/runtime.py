@@ -23,12 +23,12 @@ class ProcessRuntime:
         self.sensors = getattr(backend, "sensors", None)
         self.fw = FirmwareStatus()
         sequencer.inject_hook = backend.inject_fault
+        sequencer.clear_hook = backend.clear_faults
 
     def command(self, cmd, arg=None):
         ok, msg = self.seq.command(Cmd(cmd), arg)
         if Cmd(cmd) == Cmd.RESET and ok:
-            self.backend.clear_faults()
-            self.backend.reset_safety()
+            self.backend.reset_safety()            # 안전 릴레이 리셋 + 펌웨어 감시 래치 해제
         return ok, msg
 
     def step_once(self):
