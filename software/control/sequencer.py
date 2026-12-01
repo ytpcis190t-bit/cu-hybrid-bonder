@@ -193,6 +193,8 @@ class ProcessSequencer:
                 self._alarm("A101", "; ".join(errs))
                 return False, "레시피 오류"
             self._reset_run_state()
+            if self.aligner is not None and hasattr(self.aligner, "reset"):
+                self.aligner.reset()                 # 새 시편
             self.logger.open(self.recipe.name)
             self._goto(Step.LOADLOCK_PURGE, "START")
             self.message = "공정 시작"

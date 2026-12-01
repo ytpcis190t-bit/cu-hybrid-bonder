@@ -4,7 +4,7 @@
     상단: 장비 이름 · 장비 연결 · 시뮬레이션 시간 · 배속
           단계 표시줄 · 현재 단계 / 메시지 / 진행률 · 현재값 타일 6개
     왼쪽: 레시피 입력, 운전 버튼 (START · PAUSE · STOP · 비상정지)
-    가운데: 탭 [공정 모니터 (실시간 그래프 3개 + 이벤트 로그) | 비전 정렬 | 수율 예측]
+    가운데: 탭 [공정 모니터 (실시간 그래프 3개 + 이벤트 로그) | 비전 정렬 (11번) | 수율 예측 (12번)]
     오른쪽: 인터록 9종 + 안전 릴레이, 알람 목록 (확인 · RESET · 툴 교체), 데모 고장 주입
 """
 import numpy as np
@@ -20,6 +20,7 @@ from software.control.sequencer import PAUSABLE_STEPS, RUNNING_STEPS, Step
 
 from . import theme as T
 from .controller import SimController
+from .tabs import VisionTab, YieldTab
 from .widgets import STEP_KO, InterlockPanel, RecipeForm, StepStrip, ValueTile
 
 FAULT_BUTTONS = [
@@ -178,17 +179,10 @@ class MainWindow(QMainWindow):
         mon.setSizes([620, 150])
         self.tabs.addTab(mon, "공정 모니터")
 
-        self.align_view = QLabel()
-        self.align_view.setAlignment(Qt.AlignTop | Qt.AlignLeft)
-        self.align_view.setWordWrap(True)
-        self.align_view.setStyleSheet("padding:16px; font-size:13px;")
-        self.tabs.addTab(self.align_view, "비전 정렬")
-
-        self.yield_view = QLabel()
-        self.yield_view.setAlignment(Qt.AlignTop | Qt.AlignLeft)
-        self.yield_view.setWordWrap(True)
-        self.yield_view.setStyleSheet("padding:16px; font-size:13px;")
-        self.tabs.addTab(self.yield_view, "수율 예측")
+        self.vision = VisionTab()
+        self.tabs.addTab(self.vision, "비전 정렬")
+        self.yield_tab = YieldTab()
+        self.tabs.addTab(self.yield_tab, "수율 예측")
         return self.tabs
 
     def _make_plots(self):
@@ -390,27 +384,8 @@ class MainWindow(QMainWindow):
         self.c_z.setData(t, h["z"])
 
     def _update_tabs(self, st):
-        a = st.align
-        if a:
-            self.align_view.setText(
-                f"<h3>최근 정렬 결과 ({a.get('attempt', '?')}회차)</h3>"
-                f"Δx = {a['dx_um']:+.3f} µm<br>Δy = {a['dy_um']:+.3f} µm<br>"
-                f"Δθ = {a['dtheta_deg']:+.5f}°<br>판정: <b>{'OK (±1 µm 이내)' if a['ok'] else 'NG → 보정 후 재측정'}</b>"
-                f"<p style='color:{T.MUTED}'>정렬 영상과 오차 그래프는 작업 11번에서 이 탭에 추가됩니다.</p>")
-        else:
-            self.align_view.setText(f"<p style='color:{T.MUTED}'>아직 정렬하지 않았습니다. "
-                                    "작업 11번에서 마크 영상·NCC 검출·보정 과정을 이 탭에 표시합니다.</p>")
-        y = st.yield_pred
-        if y:
-            lo, hi = y["yield_ci95"]
-            self.yield_view.setText(
-                f"<h3>예측 수율 {y['yield'] * 100:.1f} %</h3>"
-                f"95 % 구간 {lo * 100:.1f} – {hi * 100:.1f} %<br>"
-                f"공칭 접합 면적률 {y['area_ratio_mean'] * 100:.1f} % · 계면 온도 {y['interface_temp_c']:.0f} °C"
-                f"<p style='color:{T.MUTED}'>웨이퍼 맵은 작업 12번에서 이 탭에 추가됩니다.</p>")
-        else:
-            self.yield_view.setText(f"<p style='color:{T.MUTED}'>공정이 끝나면 레시피 기준 예측 수율이 표시됩니다. "
-                                    "작업 12번에서 웨이퍼 맵을 추가합니다.</p>")
+        self.vision.update_from(self.ctl.rt.seq.aligner)
+        self.yield_tab.update_from(st.yield_pred)
 
     def closeEvent(self, ev):
         self.timer.stop()

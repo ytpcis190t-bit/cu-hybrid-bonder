@@ -17,8 +17,24 @@ from software.control.runtime import ProcessRuntime
 from software.control.sequencer import ProcessSequencer, Step
 
 
-def build_runtime(backend="stub", seed=0, log_dir="logs"):
+RQ_SWEEP = (1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0)
+TIME_SWEEP = (5, 10, 15, 20, 30, 45, 60)
+
+
+def yield_with_sensitivity(recipe, n_wafers=100, n_sweep=30):
+    """레시피 수율 + 수율 탭용 민감도 곡선 (Rq, 본딩 시간을 바꿔 가며, 나머지는 레시피 그대로)."""
     from software.yield_sim import predict
+    res = predict(recipe, n_wafers=n_wafers)
+    base = res["inputs"]
+    res["sweep_rq"] = (list(RQ_SWEEP),
+                       [predict({**base, "rq_nm": v}, n_wafers=n_sweep)["yield"] for v in RQ_SWEEP])
+    res["sweep_time"] = (list(TIME_SWEEP),
+                         [predict({**base, "bond_time_min": v}, n_wafers=n_sweep)["yield"]
+                          for v in TIME_SWEEP])
+    return res
+
+
+def build_runtime(backend="stub", seed=0, log_dir="logs"):
     if backend == "sil":
         from software.firmware_sil.backend import SilBackend
         be, name = SilBackend(seed=seed), "SIL 펌웨어 (SilBackend)"
@@ -26,7 +42,7 @@ def build_runtime(backend="stub", seed=0, log_dir="logs"):
         from software.control.stub_backend import StubBackend
         be, name = StubBackend(seed=seed), "임시 대역 (StubBackend)"
     seq = ProcessSequencer(Recipe(), aligner=SimAligner(seed=seed),
-                           yield_fn=lambda r: predict(r, n_wafers=100),
+                           yield_fn=yield_with_sensitivity,
                            logger=ProcessLogger(folder=log_dir))
     return ProcessRuntime(be, seq), name
 
