@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 문서 버전 | v0.1 (초안) |
+| 문서 버전 | v0.3 |
 | 작성 | 최인수 (SW) |
 | 검토 | 고민수 (HW): 8장 인터록 신호, 7.3 센서·구동부 사양 |
 | 근거 | 중간고사 설계 발표 (본딩 조건 9·14쪽, 히터 18쪽, 비전 21–22쪽, 제어 23–24쪽, 안전 26쪽) |
@@ -33,7 +33,7 @@
 ┌──────────────▼───────────────┐
 │ 디지털 트윈 플랜트 모델 (simulation/digital_twin) │  열 2-노드 · 접촉 강성 · 진공 · 가스
 └──────────────────────────────┘
-   비전 (software/vision), 수율 (software/yield)은 시퀀서가 필요할 때 호출
+   비전 (software/vision), 수율 (software/yield_sim)은 시퀀서가 필요할 때 호출
 ```
 
 ## 3. 공통 규칙
@@ -115,7 +115,7 @@
 | `align` | 정렬 결과 `{dx_um, dy_um, dtheta_deg, ok}` |
 | `interlocks` | 인터록별 상태 `{IL_xxx: "OK" / "TRIP"}` |
 | `alarms` | 활성 알람 목록 `[{code, level, msg, t_s}]` |
-| `yield_pred` | 공정 종료 후 수율 예측 결과 (`software/yield` 호출 결과) |
+| `yield_pred` | 공정 종료 후 수율 예측 결과 (`software/yield_sim` 호출 결과) |
 
 ---
 
@@ -231,8 +231,8 @@ HW 인터록은 SW와 별개로 동작해야 하며, SW는 같은 신호를 읽�
 ## 10. 비전·수율 모듈 호출
 | 모듈 | 함수 | 입력 | 출력 |
 |---|---|---|---|
-| `software/vision` | `align(image_top, image_bottom, calib)` | 합성 영상 2장, 캘리브레이션 | `{dx_um, dy_um, dtheta_deg, ok}` |
-| `software/yield` | `predict(recipe, n_wafers=200)` | 레시피 (온도, 시간, 하중, Rq, f111, ΔT) | `{yield, area_ratio_map, pass_map}` |
+| `software/vision` | `align(images_top, images_bottom, calib, template)` | 상부·하부 각각 [L, R] 마크 영상 (또는 (ROI 영상, ROI 원점) 튜플), 시야별 아핀 행렬 `{top, bottom}`, 템플릿 | `{dx_um, dy_um, dtheta_deg, ok, scores}` |
+| `software/yield_sim` | `predict(recipe, n_wafers=200)` | 레시피 (온도, 시간, Rq, f111, ΔT) | `{yield, yield_ci95, area_ratio_mean, interface_temp_c, die_xy_mm, area_ratio_map, pass_map, map_yield, inputs}` |
 
 ---
 
@@ -247,3 +247,5 @@ HW 인터록은 SW와 별개로 동작해야 하며, SW는 같은 신호를 읽�
 | 버전 | 날짜 | 작성 | 내용 |
 |---|---|---|---|
 | v0.1 | 2026-11-29 | 최인수 | 초안 |
+| v0.2 | 2026-11-30 | 최인수 | 수율 모듈 폴더명 `yield_sim`으로 변경 (`yield`는 파이썬 예약어), `predict` 반환 필드 확정, 하중은 수율 입력에서 제외 (Liu 모델은 0.69 MPa 고정 가정) |
+| v0.3 | 2026-12-01 | 최인수 | 비전 `align` 입력을 마크 2개(L, R)와 ROI 원점 포함 형식으로 확정, 플랜트 모델은 `simulation/digital_twin` 패키지로 구현 |
