@@ -75,20 +75,24 @@ class ValueTile(QFrame):
 
 
 IL_LABELS = [
-    ("IL_ESTOP", "비상정지", "HW"), ("IL_DOOR", "도어", "HW"), ("IL_OVERTEMP", "과열", "HW+SW"),
-    ("IL_COOLANT", "냉각수 유량", "HW"), ("IL_H2_LEAK", "H₂ 누설", "HW"),
-    ("IL_OVERLOAD", "과하중", "SW"), ("IL_QTIME", "Q-time", "SW"),
-    ("IL_CAM_HEAD", "카메라–헤드", "SW"), ("IL_TOOL_HOT", "툴 고온 잠금", "SW"),
+    ("IL_ESTOP", "비상정지", "HW SR1"), ("IL_DOOR", "도어 (로드락·뚜껑)", "HW SR1"),
+    ("IL_OVERLOAD", "과하중", "SW 55 · HW 90 N"), ("IL_OVERTEMP", "과열", "SW 410 · HW 430 °C"),
+    ("IL_COOLANT", "냉각수 유량", "HW SR2"), ("IL_H2_LEAK", "H₂ 누설", "HW SR2"),
+    ("IL_HEATER_WATCH", "히터 감시", "SW → SR1"), ("IL_DELAY", "통신 지연", "SW"),
+    ("IL_CAM_HEAD", "카메라–헤드", "SW"), ("IL_QTIME", "Q-time", "SW"),
+    ("IL_TOOL_HOT", "툴 고온 잠금", "SW"),
 ]
 
 
 class InterlockPanel(QWidget):
+    """인터록 표시등 + 안전 릴레이(SR1 정지군 · SR2 가열 차단군) 상태 — 회로도 WIR_02."""
+
     def __init__(self):
         super().__init__()
         g = QGridLayout(self)
         g.setContentsMargins(0, 0, 0, 0)
         g.setHorizontalSpacing(8)
-        g.setVerticalSpacing(3)
+        g.setVerticalSpacing(2)
         self.dots = {}
         for i, (key, name, kind) in enumerate(IL_LABELS):
             dot = QLabel("●")
@@ -96,26 +100,38 @@ class InterlockPanel(QWidget):
             nm.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             kd = QLabel(kind)
             kd.setStyleSheet(f"color:{T.MUTED}; font-size:10px;")
-            g.addWidget(dot, i, 0)
-            g.addWidget(nm, i, 1)
-            g.addWidget(kd, i, 2)
+            g.addWidget(dot, i // 2, (i % 2) * 3)
+            g.addWidget(nm, i // 2, (i % 2) * 3 + 1)
+            g.addWidget(kd, i // 2, (i % 2) * 3 + 2)
             self.dots[key] = dot
         g.setColumnStretch(1, 1)
+        g.setColumnStretch(4, 1)
+        row = (len(IL_LABELS) + 1) // 2
         self.relay = QLabel()
-        g.addWidget(self.relay, len(IL_LABELS), 0, 1, 3)
-        self.update_status({}, True, False)
+        self.power = QLabel()
+        self.power.setStyleSheet(f"color:{T.MUTED}; font-size:11px;")
+        g.addWidget(self.relay, row, 0, 1, 6)
+        g.addWidget(self.power, row + 1, 0, 1, 6)
+        self.update_status({}, {})
 
-    def update_status(self, status, relay_ok, sto):
+    def update_status(self, status, hw):
         for key, dot in self.dots.items():
             trip = status.get(key) == "TRIP"
-            dot.setStyleSheet(f"color:{T.RED if trip else T.GREEN}; font-size:14px;")
-        txt = "안전 릴레이 정상" if relay_ok else "안전 릴레이 차단 — 히터 전원 OFF"
-        if sto:
+            dot.setStyleSheet(f"color:{T.RED if trip else T.GREEN}; font-size:13px;")
+        sr1, sr2 = hw.get("sr1", True), hw.get("sr2", True)
+        ok = sr1 and sr2
+        txt = (f"SR1 정지군 {'정상' if sr1 else '차단'} · SR2 가열 차단군 {'정상' if sr2 else '차단'}")
+        if hw.get("sto"):
             txt += " · STO"
         self.relay.setText(txt)
         self.relay.setStyleSheet(
-            f"color:{'white' if not relay_ok else T.GREEN}; background:{T.RED if not relay_ok else T.GREEN_SOFT};"
+            f"color:{'white' if not ok else T.GREEN}; background:{T.RED if not ok else T.GREEN_SOFT};"
             "border-radius:4px; padding:3px 6px; font-weight:600;")
+        p = (f"히터 전원 {'ON' if hw.get('heater', True) else 'OFF'} · 가스 밸브 전원 "
+             f"{'ON' if hw.get('gas', True) else 'OFF'} · 명령 왕복 {hw.get('rtt_ms', 0):.0f} ms")
+        if hw.get("msg") and not ok:
+            p += f" · {hw['msg']}"
+        self.power.setText(p)
 
 
 # 레시피 입력 필드: (필드, 라벨, 단위, 소수 자리)

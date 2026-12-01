@@ -35,6 +35,9 @@ class Step(str, Enum):
     FAULT = "FAULT"
 
 
+# 원인이 계속 남아 있을 수 있는 알람 (인터록). 나머지는 사건성 알람.
+_CONDITION_CODES = set(IL_ALARM.values()) - {"A007", "A009"}
+
 RUNNING_STEPS = {Step.LOADLOCK_PURGE, Step.REDUCTION, Step.ALIGN, Step.TACK, Step.PUMPDOWN,
                  Step.BOND, Step.COOL, Step.UNLOAD}
 PAUSABLE_STEPS = {Step.LOADLOCK_PURGE, Step.REDUCTION, Step.ALIGN}
@@ -59,7 +62,7 @@ class SeqConfig:
     tack_hold_s: float = 2.0
     tack_timeout_s: float = 10.0          # A302
     vacuum_target_torr: float = 1e-3
-    pumpdown_timeout_s: float = 120.0     # A401
+    pumpdown_timeout_s: float = 300.0     # A401 (배기 곡선 τ 9.4 s → 10⁻³ Torr 약 133 s, 규약 7.3)
     cool_timeout_s: float = 120.0         # A501
     lift_after_release_mm: float = 2.0
     unload_done_z_mm: float = 1.0
@@ -103,6 +106,7 @@ class ProcessSequencer:
         self.logger = logger or ProcessLogger(enabled=False)
         self.alarms = AlarmManager()
         self.inject_hook: Optional[Callable[[str], None]] = None   # 런타임이 장비 고장 주입 함수를 연결
+        self.clear_hook: Optional[Callable[[], None]] = None
         self.sim_speed = 1
         self._reset_run_state()
         self.step = Step.IDLE
@@ -111,6 +115,7 @@ class ProcessSequencer:
         self.fw = FirmwareStatus()
         self.sp = Setpoint()
         self.trips = {}
+        self.cause_trips = {}
         self.message = "대기"
 
     # ── 내부 상태 ─────────────────────────────────────────
@@ -131,6 +136,7 @@ class ProcessSequencer:
         self.hold_t = None
         self.z_hold_mm = 0.0
         self._pending_events = []
+        self._fw_seen = set()
 
     def _goto(self, step: Step, why=""):
         if getattr(self, "_skipped_in_step", 0.0) > 0:
@@ -152,6 +158,8 @@ class ProcessSequencer:
 
     def _alarm(self, code, detail=""):
         a = self.alarms.raise_(code, self.t_s, detail)
+        if a is not None and code not in _CONDITION_CODES:
+            a.active = False            # 사건성 알람 (시간 초과 · Q-time 재초과 · 명령 오류): 확인만 하면 해소
         if a is not None:
             self._event(a.msg, code)
             if a.level >= Level.FAULT and self.step != Step.FAULT:
@@ -233,9 +241,10 @@ class ProcessSequencer:
             if s != Step.FAULT:
                 return self._reject(cmd)
             blocking = self.alarms.blocking()
-            hw = set(self.fw.hw_trips)              # HW 입력이 아직 끊겨 있으면 릴레이가 안 붙음
-            if blocking or self.trips or hw:
-                codes = sorted({a.code for a in blocking} | {IL_ALARM[t] for t in self.trips}
+            hw = set(self.fw.hw_trips)              # HW 입력이 아직 열려 있으면 안전 릴레이가 안 붙음
+            cause = getattr(self, "cause_trips", {})
+            if blocking or cause or hw:
+                codes = sorted({a.code for a in blocking} | {IL_ALARM[t] for t in cause}
                                | {IL_ALARM[t] for t in hw})
                 msg = "리셋 불가: " + ", ".join(codes) + " (확인 안 됨 또는 원인 남아 있음)"
                 self._event(msg)
@@ -261,6 +270,13 @@ class ProcessSequencer:
                 return False, "장비가 연결되지 않음"
             self.inject_hook(arg)
             return True, f"고장 주입: {arg}"
+        if cmd == Cmd.CLEAR_FAULTS:
+            if self.clear_hook is None:
+                return False, "장비가 연결되지 않음"
+            self.qtime_offset_s = 0.0
+            self.clear_hook()
+            self._event("고장 원인 제거")
+            return True, "고장 원인 제거 — 알람 확인 후 RESET"
         if cmd == Cmd.TOOL_CHANGE:
             if s not in (Step.IDLE, Step.DONE, Step.FAULT):
                 return self._reject(cmd)
@@ -286,11 +302,15 @@ class ProcessSequencer:
             self.sub_t += dt
         self._check_interlocks()
         if fw.loop_overrun:
-            self._alarm("A901")
+            self._alarm("A904")
+        for code in fw.fw_alarms:                     # 펌웨어 감시 알람 (새로 생긴 것만)
+            if code not in self._fw_seen:
+                self._fw_seen.add(code)
+                self._alarm(code, "펌웨어")
         try:
             sp = self._run_step(dt)
         except Exception as e:  # 시퀀서 내부 예외도 안전하게 FAULT 로
-            self._alarm("A902", repr(e))
+            self._alarm("A905", repr(e))
             sp = self._safe_setpoint()
         self.sp = sp
         self._log()
@@ -299,11 +319,14 @@ class ProcessSequencer:
     def _check_interlocks(self):
         running = self.step in RUNNING_STEPS
         trips = evaluate(self.sensors, self.fw, self.il_cfg, running=running)
+        cause = evaluate(self.sensors, self.fw, self.il_cfg, running=running, include_fw=False)
         for il, detail in trips.items():
             self._alarm(IL_ALARM[il], detail)
-        for il in set(self.trips) - set(trips):
-            self.alarms.clear_condition(IL_ALARM[il])
+        for il, code in IL_ALARM.items():           # 원인이 사라진 인터록 알람은 '해소'로 표시
+            if il not in cause and il not in ("IL_QTIME", "IL_TOOL_HOT"):
+                self.alarms.clear_condition(code)
         self.trips = trips
+        self.cause_trips = cause
         # Q-time (규약 8장 IL_QTIME): 본딩 전 단계에서 한계를 넘으면 재환원
         q = self.qtime_elapsed_s
         if self.step in QTIME_STEPS and q is not None and q > self.recipe.qtime_limit_min * 60:

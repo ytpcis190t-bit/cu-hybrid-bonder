@@ -16,7 +16,7 @@ from software.control.aligner import PerfectAligner  # noqa: E402
 from software.control.recipe import Cmd, Recipe  # noqa: E402
 from software.control.runtime import ProcessRuntime  # noqa: E402
 from software.control.sequencer import ProcessSequencer, Step  # noqa: E402
-from software.control.stub_backend import StubBackend  # noqa: E402
+from software.firmware_sil.backend import SilBackend  # noqa: E402
 from software.hmi.controller import SimController  # noqa: E402
 from software.hmi.main_window import MainWindow  # noqa: E402
 
@@ -30,7 +30,7 @@ def app():
 
 def make(app):
     seq = ProcessSequencer(Recipe(), aligner=PerfectAligner())
-    ctl = SimController(ProcessRuntime(StubBackend(seed=0), seq))
+    ctl = SimController(ProcessRuntime(SilBackend(seed=0), seq))
     win = MainWindow(ctl)
     win.timer.stop()                      # 테스트에서는 refresh 를 직접 부른다
     return ctl, win
@@ -86,16 +86,16 @@ def test_fault_button_and_reset_flow(app):
     assert win.step_label.text() == "FAULT"
     assert win.alarm_table.rowCount() >= 1
     assert win.alarm_table.item(0, 0).text() == "A002"
-    assert "차단" in win.il.relay.text()
+    assert "SR1 정지군 차단" in win.il.relay.text() and "STO" in win.il.relay.text()
     assert win.btn_reset.isEnabled()
     ctl.submit(Cmd.ACK_ALARM)
-    ctl.rt.backend.clear_faults()                               # 도어 닫음
+    ctl.submit(Cmd.CLEAR_FAULTS)                                # 도어 닫음
     ctl.advance(0.05)
     ctl.submit(Cmd.RESET)
     ctl.advance(0.05)
     win.refresh()
     assert ctl.rt.seq.step == Step.IDLE
-    assert "정상" in win.il.relay.text()
+    assert "SR1 정지군 정상" in win.il.relay.text()
 
 
 def test_invalid_recipe_shows_rejection(app):
@@ -133,7 +133,7 @@ def make_full(app):
     from software.hmi.main import yield_with_sensitivity
     seq = ProcessSequencer(Recipe(), aligner=SimAligner(seed=1),
                            yield_fn=lambda r: yield_with_sensitivity(r, n_wafers=30, n_sweep=10))
-    ctl = SimController(ProcessRuntime(StubBackend(seed=0), seq))
+    ctl = SimController(ProcessRuntime(SilBackend(seed=0), seq))
     win = MainWindow(ctl)
     win.timer.stop()
     return ctl, win

@@ -140,4 +140,9 @@ class SimController:
             "relay_ok": getattr(self.rt.sensors, "safety_relay_ok", True),
             "sto": self.rt.fw.sto_active,
             "hw_trips": self.rt.fw.hw_trips,
+            "hw": {"sr1": getattr(self.rt.sensors, "sr_stop_ok", True),
+                   "sr2": getattr(self.rt.sensors, "sr_heat_ok", True),
+                   "sto": self.rt.fw.sto_active, "heater": not self.rt.fw.hw_heater_cut,
+                   "gas": getattr(self.rt.fw, "gas_power", True), "rtt_ms": getattr(self.rt.fw, "rtt_ms", 0.0),
+                   "msg": getattr(self.rt.fw, "relay_msg", "")},
         }

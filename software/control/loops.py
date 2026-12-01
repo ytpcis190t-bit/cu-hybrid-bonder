@@ -10,6 +10,11 @@ import numpy as np
 from .controllers import HeadThermalFeedforward, IPController, Limits, PIController, PID
 
 
+def _clamp(x, lo, hi):
+    """스칼라 범위 제한 (np.clip 보다 약 20배 빠름 — 1 ms 루프에서 매 틱 여러 번 부름)."""
+    return lo if x < lo else hi if x > hi else float(x)
+
+
 @dataclass
 class ForceLoopConfig:
     period_s: float = 0.001
@@ -52,7 +57,7 @@ class ForceLoop:
     def update(self, setpoint_n, measured_n):
         if self.cfg.ramp_s > 0:
             rate = max(abs(setpoint_n), 1e-9) / self.cfg.ramp_s
-            d = float(np.clip(setpoint_n - self._sp_now, -rate * self.period_s, rate * self.period_s))
+            d = _clamp(setpoint_n - self._sp_now, -rate * self.period_s, rate * self.period_s)
             self._sp_now += d
         else:
             self._sp_now = setpoint_n
@@ -107,7 +112,7 @@ class TemperatureLoop:
         max_rate = self.cfg.ramp_c_s
         if self.cfg.approach_tau_s > 0:
             max_rate = min(max_rate, abs(err) / self.cfg.approach_tau_s)
-        step = float(np.clip(err, -max_rate * dt, max_rate * dt))
+        step = _clamp(err, -max_rate * dt, max_rate * dt)
         self.t_ref_c += step
         if self.cfg.ref_lag_s > 0:
             self.t_ref_lagged_c += dt / self.cfg.ref_lag_s * (self.t_ref_c - self.t_ref_lagged_c)

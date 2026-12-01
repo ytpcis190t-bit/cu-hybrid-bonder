@@ -1,5 +1,8 @@
 # SIL 펌웨어 작업 안내 (담당: 고민수)
 
+> **상태 (2026-12-01): 완료 · 통합됨.** 고민수 SIL4(펌웨어 · 플랜트 · 통신 지연 · 교차 확인 9/9)를 최인수가 시퀀서 · HMI 와 통합했다 (규약 v0.6).
+> 결과와 통합 때 고친 것은 `docs/sil_crosscheck.md` (4.2 · 8장). 아래는 처음 작업을 나눌 때의 안내로 남겨 둔다.
+
 작업 순서표 13·14·15번. 실물 제어기 대신, 고정 주기로 도는 펌웨어 코드가 디지털 트윈 플랜트를 제어하는 SIL(Software-in-the-Loop) 구조를 만든다.
 
 ## 1. 전체 구조에서 내 위치
@@ -39,7 +42,7 @@ HMI ─▶ 공정 시퀀서 (최인수, software/control/sequencer.py)
 - **주기 초과 감지**: 한 틱 계산 시간이 예산(예: 1 ms 의 50 %)을 넘으면 `loop_overrun=True` → 시퀀서가 `A901`
 - `status() -> FirmwareStatus`
 
-### 14번: `software/firmware_sil/backend.py` — `SilBackend`
+### 14번: `software/firmware_sil/backend.py` — `SilBackend` (통합 때 최인수 작성)
 - `MachineBackend` 4개 메서드 구현: `step`, `inject_fault`, `clear_faults`, `reset_safety`
 - 안에서 `SilFirmware` 와 `Plant` 를 1 ms 씩 번갈아 호출
 - 선택: 시퀀서 → 펌웨어 통신 지연(EtherCAT) 모델 추가

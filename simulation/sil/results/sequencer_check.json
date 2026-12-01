@@ -1,0 +1,307 @@
+{
+ "rows": [
+  {
+   "name": "비상정지",
+   "fault": "estop",
+   "il": "IL_ESTOP",
+   "alarm": "A001",
+   "layer": "HW SR1",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A001"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": true,
+    "sto": true,
+    "gas_off": true,
+    "force_end_n": 33.61,
+    "dz_mm": 0.0,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A001": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "가스 차단": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "도어 열림",
+   "fault": "door_open",
+   "il": "IL_DOOR",
+   "alarm": "A002",
+   "layer": "HW SR1",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A002"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": true,
+    "sto": true,
+    "gas_off": true,
+    "force_end_n": 33.61,
+    "dz_mm": 0.0,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A002": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "가스 차단": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "과하중 58 N",
+   "fault": "overload_sw",
+   "il": "IL_OVERLOAD",
+   "alarm": "A005",
+   "layer": "펌웨어 (55 N)",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A005"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": false,
+    "sto": false,
+    "gas_off": false,
+    "force_end_n": 0.02,
+    "dz_mm": -0.5,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A005": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "후퇴 · 하중 해제": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "과하중 104 N",
+   "fault": "overload",
+   "il": "IL_OVERLOAD",
+   "alarm": "A005",
+   "layer": "HW SR1 (90 N)",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A005"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": true,
+    "sto": true,
+    "gas_off": true,
+    "force_end_n": 85.73,
+    "dz_mm": -0.004,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A005": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "가스 차단": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "냉각수 부족",
+   "fault": "coolant_low",
+   "il": "IL_COOLANT",
+   "alarm": "A004",
+   "layer": "HW SR2",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A004"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": true,
+    "sto": false,
+    "gas_off": false,
+    "force_end_n": 0.02,
+    "dz_mm": -0.5,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A004": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "가스 차단": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "H₂ 누설",
+   "fault": "h2_leak",
+   "il": "IL_H2_LEAK",
+   "alarm": "A006",
+   "layer": "HW SR2",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A006"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": true,
+    "sto": false,
+    "gas_off": true,
+    "force_end_n": 0.02,
+    "dz_mm": -0.5,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A006": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "가스 차단": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "열전대 열화",
+   "fault": "tc_drift",
+   "il": "IL_OVERTEMP",
+   "alarm": "A003",
+   "layer": "펌웨어 (TC 차 15 °C)",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A003"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": false,
+    "sto": false,
+    "gas_off": false,
+    "force_end_n": 0.02,
+    "dz_mm": -0.5,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A003": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "후퇴 · 하중 해제": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "히터 MOSFET 단락",
+   "fault": "heater_short",
+   "il": "IL_HEATER_WATCH",
+   "alarm": "A010",
+   "layer": "펌웨어 → HW SR1",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A010"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": true,
+    "sto": true,
+    "gas_off": true,
+    "force_end_n": 0.02,
+    "dz_mm": -0.028,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A010": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "가스 차단": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "카메라 오진입",
+   "fault": "cam_in",
+   "il": "IL_CAM_HEAD",
+   "alarm": "A008",
+   "layer": "펌웨어",
+   "observed": {
+    "fault_step": "FAULT",
+    "alarms": [
+     "A008"
+    ],
+    "hmi_interlock": "TRIP",
+    "heater_cut": false,
+    "sto": false,
+    "gas_off": false,
+    "force_end_n": 0.02,
+    "dz_mm": -0.5,
+    "recover_s": 1.1
+   },
+   "checks": {
+    "FAULT 진입": true,
+    "알람 A008": true,
+    "HMI 표시": true,
+    "히터 차단": true,
+    "STO": true,
+    "후퇴 · 하중 해제": true,
+    "복구 (확인→원인 제거→RESET)": true
+   },
+   "pass": true
+  },
+  {
+   "name": "Q-time 초과",
+   "fault": "qtime_delay",
+   "il": "IL_QTIME",
+   "alarm": "A007 / A903",
+   "layer": "시퀀서",
+   "observed": {
+    "recover_s": 1.1000000000013443
+   },
+   "checks": {
+    "1회차 A007 → 재환원": true,
+    "2회차 A903 → FAULT": true,
+    "복구": true
+   },
+   "pass": true
+  },
+  {
+   "name": "툴 고온 잠금",
+   "fault": "-",
+   "il": "IL_TOOL_HOT",
+   "alarm": "A009",
+   "layer": "시퀀서",
+   "observed": {
+    "tool_c_at_stop": 90.6
+   },
+   "checks": {
+    "고온(91 °C) 교체 거부 · A009": true,
+    "60 °C 미만 교체 허용": true
+   },
+   "pass": true
+  }
+ ],
+ "pass": 11,
+ "total": 11
+}

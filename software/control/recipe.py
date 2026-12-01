@@ -16,7 +16,7 @@ class Recipe:
     f111: float = 0.97
     delta_t_tool_chuck_k: float = 0.0
     cool_target_c: float = 100.0
-    purge_time_s: float = 10.0         # 로드락 N₂ 퍼지 시간 [확인]
+    purge_time_s: float = 30.0         # 로드락 N₂ 퍼지 시간 [가정] 체적 3회 교환 18 s + 여유 (규약 v0.6)
     name: str = "default"
 
     def to_dict(self):
@@ -65,4 +65,5 @@ class Cmd(str, Enum):
     RESET = "RESET"
     SET_SIM_SPEED = "SET_SIM_SPEED"
     INJECT_FAULT = "INJECT_FAULT"
+    CLEAR_FAULTS = "CLEAR_FAULTS"      # 데모: 주입한 고장 원인 제거 (도어 닫기, 냉각수 복구 …)
     TOOL_CHANGE = "TOOL_CHANGE"
