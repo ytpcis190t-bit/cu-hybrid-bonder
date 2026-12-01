@@ -2,9 +2,9 @@
 
 | 항목 | 내용 |
 |---|---|
-| 문서 버전 | v0.3 |
+| 문서 버전 | v0.4 |
 | 작성 | 최인수 (SW) |
-| 검토 | 고민수 (HW): 8장 인터록 신호, 7.3 센서·구동부 사양 |
+| 검토 | 고민수 (HW·SIL 펌웨어): 7장 펌웨어 신호, 8장 인터록 신호 |
 | 근거 | 중간고사 설계 발표 (본딩 조건 9·14쪽, 히터 18쪽, 비전 21–22쪽, 제어 23–24쪽, 안전 26쪽) |
 
 > `[확인]` 표시는 고민수가 하드웨어 사양을 기준으로 값을 확정해야 하는 항목입니다.
@@ -85,15 +85,18 @@
 ### 4.2 명령 `Command`
 | 명령 | 허용 단계 | 동작 |
 |---|---|---|
-| `LOAD_RECIPE(recipe)` | `IDLE` | 레시피 검사 후 저장 |
-| `START` | `IDLE` | 시퀀스 시작 (`LOADLOCK_PURGE`로) |
-| `PAUSE` / `RESUME` | 하중이 걸리지 않은 단계 | 현재 단계 유지 · 재개 |
-| `STOP` | 전체 | 안전 정지: 히터 OFF, Z 후퇴, `COOL`을 거쳐 `IDLE` |
+| `LOAD_RECIPE(recipe)` | `IDLE`, `DONE` | 레시피 검사 후 저장 (범위 오류 시 `A101`) |
+| `START` | `IDLE`, `DONE` | 시퀀스 시작 (`LOADLOCK_PURGE`로) |
+| `PAUSE` / `RESUME` | `LOADLOCK_PURGE`, `REDUCTION`, `ALIGN` | 단계 타이머 정지 · 재개 (Q-time 은 물리 시간이라 계속 흐름) |
+| `STOP` | 진행 중 단계 | 안전 정지: 하중 해제 → `COOL` → `UNLOAD` → `IDLE` (수율 계산 안 함) |
 | `ESTOP` | 전체 | 즉시 정지: 히터 차단, Z 정지 → `FAULT` |
 | `ACK_ALARM(code)` | `FAULT` | 알람 확인 |
-| `RESET` | `FAULT` | 모든 인터록이 정상이고 알람이 확인됐을 때만 `IDLE`로 |
+| `RESET` | `FAULT` | 모든 인터록·HW 입력이 정상이고 FAULT 알람이 확인됐을 때만 `IDLE`로, 장비 안전 릴레이 재투입 |
 | `SET_SIM_SPEED(x)` | 전체 | 1, 10, 60 중 하나 |
-| `INJECT_FAULT(name)` | 전체 (데모 모드) | 데모용 고장 주입: `door_open`, `overtemp`, `overload`, `coolant_low`, `qtime_delay`, `cam_in` |
+| `INJECT_FAULT(name)` | 전체 (데모 모드) | 데모용 고장 주입: `door_open`, `overtemp`(히터 SSR 단락), `overload`, `coolant_low`, `qtime_delay`, `cam_in`, `estop`, `h2_leak` |
+| `TOOL_CHANGE` | `IDLE`, `DONE`, `FAULT` | 툴 60 °C 미만일 때만 허용, 아니면 `A009` |
+
+허용되지 않는 단계에서 받은 명령은 거부하고 `A102`(WARN)를 남긴다.
 
 ---
 
@@ -127,15 +130,15 @@
 | `LOADLOCK_PURGE` | 로드락 N₂ 퍼지, 시편 투입 | `START` | 퍼지 시간 경과 `[확인]` | — |
 | `REDUCTION` | 챔버 N₂/H₂ 4 %, 상압에서 `reduce_temp_c`까지 가열·유지 | 퍼지 완료 | 유지 시간 경과 → Q-time 타이머 시작 | `A201` |
 | `ALIGN` | 비전 NCC 검출 + 아핀 보정, XYθ 보정 | 환원 완료 | 오차 ≤ ±1 µm | 3회 실패 시 `A301` |
-| `TACK` | 상압에서 `tack_force_n`으로 가접합 | 정렬 OK | 하중 도달 후 2 s 유지 | `A302` |
+| `TACK` | 상압에서 `tack_force_n`으로 가접합: 빠른 접근(접촉 높이 −0.1 mm) → 20 µm/s 접촉 탐색(0.3 N 감지) → 하중 램프 | 정렬 OK | 하중 도달 후 2 s 유지 | 탐색 `A303`, 하중 `A302` |
 | `PUMPDOWN` | 가스 차단, 10⁻³ Torr까지 배기 | 가접합 완료 | `p_chamber_torr` ≤ 1×10⁻³ | `A401` |
-| `BOND` | `bond_temp_c`까지 승온, `bond_force_n` 가압, 유지 | 배기 완료 | `bond_time_min` 경과 | — |
+| `BOND` | `bond_temp_c`까지 승온, `bond_force_n` 가압(램프 0.5 s), 유지 | 배기 완료 | 목표 온도 도달 후 `bond_time_min` 경과 | 승온 `A202` |
 | `COOL` | 히터 OFF, N₂ 냉각 채널 ON, 하중 해제 | 본딩 완료 / `STOP` | `t_tool_c` ≤ `cool_target_c` | `A501` |
 | `UNLOAD` | Z 상한 후퇴, 수율 예측 실행 | 냉각 완료 | 완료 | — |
 | `DONE` | 결과 표시 | 언로드 완료 | 다음 `START` | — |
-| `FAULT` | 안전 상태 유지 (히터 OFF, Z 정지) | 인터록 작동 / `ESTOP` | `ACK_ALARM` + `RESET` | — |
+| `FAULT` | 펌웨어 `SAFE` 모드 (히터 OFF, Z 0.5 mm 후퇴, N₂ 냉각 ON). HW 인터록이면 릴레이가 히터 전원 차단 + STO 로 Z 정지 | 인터록 작동 / `ESTOP` / 시간 초과 | `ACK_ALARM` + `RESET` | — |
 
-- Q-time은 `REDUCTION` 종료부터 `BOND` 시작까지 잰다.
+- Q-time은 `REDUCTION` 종료부터 `BOND` 시작까지 잰다. 한계를 넘으면 `A007`(WARN)과 함께 헤드를 올리고 `REDUCTION`부터 다시 한다. 한 공정에서 두 번째로 넘으면 `A903`(FAULT).
 - 툴과 척은 같은 온도로 양면 가열한다. `delta_t_tool_chuck_k`가 0이 아니면 척 설정값만 그만큼 낮춰 불량을 유도한다.
 
 ---
@@ -151,6 +154,9 @@
 | `force_set_n` | 하중 설정값 |
 | `z_set_mm` | 위치 모드에서 Z 목표 |
 | `gas_mode`, `pump_on`, `coolant_n2_on` | 가스·진공·냉각 명령 |
+| `camera_in` | 2시야 카메라 진입 명령 |
+
+모드별 펌웨어 동작: `IDLE` 히터 OFF·Z 정지 / `TEMP_ONLY` 온도 루프·Z 정지 / `POSITION` Z 위치 제어 / `FORCE_CTRL` 하중 루프 (진입 시 현재 하중으로 범프리스 초기화) / `SAFE` 히터 OFF·진입 위치에서 0.5 mm 후퇴·N₂ 냉각 ON·카메라 후퇴. `POSITION`, `FORCE_CTRL` 에서 `t_set_c` 가 있으면 온도 루프도 동작한다.
 
 ### 7.2 실행 주기
 | 루프 | 주기 | 내용 | 근거 |
@@ -177,11 +183,19 @@ actuators = firmware.tick(sensors, setpoint)        # 펌웨어 1 틱
 | 센서 | `p_chamber_torr` | float | 배기 곡선 `[확인]` | 10⁻³ Torr |
 | 센서 | `coolant_lpm` | float | — | 수랭 재킷 |
 | 센서 | `door_closed`, `estop_ok`, `cam_inserted`, `h2_leak_ok` | bool | — | |
+| 센서 | `thermostat_ok`, `safety_relay_ok` | bool | 서모스탯 430 °C · 안전 릴레이 (래치) | 설계 23쪽 |
 | 구동 | `heater_duty` | 0–1 (최대 1 kW) | 48 V DC PWM | AlN 히터 |
 | 구동 | `chuck_heater_duty` | 0–1 | SSR | 시스 히터 |
 | 구동 | `z_vel_cmd_mm_s` | float | 서보 1차 지연 5 ms + 통신 지연 | 200 W 서보 |
 | 구동 | `gas_valve`, `pump_on`, `coolant_n2_on` | enum / bool | — | |
 | 구동 | `sto_active` | bool | Z축 토크 차단 | STO 입력 |
+| 구동 | `camera_in` | bool | 진입·후퇴 0.5 s | |
+
+### 7.4 코드 위치와 장비 인터페이스
+- 신호 정의: `software/firmware_sil/signals.py` (`Setpoint`, `Sensors`, `Actuators`, `FirmwareStatus`, `MachineBackend`) — 시퀀서와 펌웨어가 함께 import
+- 플랜트: `simulation/digital_twin/plant.py` 의 `Plant.step(dt_s, act) → Sensors`
+- 시퀀서가 기대하는 장비 모양 (`MachineBackend`): `step(dt_s, setpoint) → (Sensors, FirmwareStatus)`, `inject_fault(name)`, `clear_faults()`, `reset_safety()`
+- 임시 대역: `software/control/stub_backend.py` (SIL 펌웨어 완성 전까지). SIL 펌웨어는 같은 모양의 `SilBackend` 로 교체
 
 ---
 
@@ -221,6 +235,9 @@ HW 인터록은 SW와 별개로 동작해야 하며, SW는 같은 신호를 읽�
 | A501–A599 | 냉각 |
 | A901–A999 | 내부 오류 (예외, 통신 지연 초과) |
 
+### 8.3 알람 코드 목록
+전체 목록과 수준은 `software/control/alarms.py` 의 `ALARMS` 에 있다. v0.4 에서 추가: `A102` 허용되지 않는 명령(WARN), `A202` 본딩 승온 시간 초과, `A303` 접촉 감지 실패, `A902` 시퀀서 내부 예외, `A903` Q-time 재초과.
+
 ---
 
 ## 9. 공정 로그 (CSV)
@@ -249,3 +266,4 @@ HW 인터록은 SW와 별개로 동작해야 하며, SW는 같은 신호를 읽�
 | v0.1 | 2026-11-29 | 최인수 | 초안 |
 | v0.2 | 2026-11-30 | 최인수 | 수율 모듈 폴더명 `yield_sim`으로 변경 (`yield`는 파이썬 예약어), `predict` 반환 필드 확정, 하중은 수율 입력에서 제외 (Liu 모델은 0.69 MPa 고정 가정) |
 | v0.3 | 2026-12-01 | 최인수 | 비전 `align` 입력을 마크 2개(L, R)와 ROI 원점 포함 형식으로 확정, 플랜트 모델은 `simulation/digital_twin` 패키지로 구현 |
+| v0.4 | 2026-12-01 | 최인수 | 시퀀서 구현 반영: 신호 정의 코드화(7.4), `camera_in`·`thermostat_ok`·`safety_relay_ok` 추가, 모드별 펌웨어 동작, 가접합 접촉 탐색, Q-time 재환원 규칙, 명령 허용 단계, 알람 코드 추가. SIL 펌웨어 담당 고민수 |

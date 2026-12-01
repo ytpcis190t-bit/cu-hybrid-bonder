@@ -1,0 +1,228 @@
+"""공정 시퀀서 시험 — 작업 6·7·8번 (규약 4·6·8·9장).
+
+임시 대역 장비(StubBackend) + 디지털 트윈 플랜트로 전체 공정과 인터록을 확인한다.
+시간을 줄이려고 본딩 직전 상태를 한 번 만들어 두고 테스트마다 복사해서 쓴다.
+"""
+import copy
+import csv
+
+import pytest
+
+from software.control.aligner import PerfectAligner, SimAligner
+from software.control.logger import ProcessLogger
+from software.control.recipe import Cmd, Recipe
+from software.control.runtime import ProcessRuntime
+from software.control.sequencer import ProcessSequencer, Step
+from software.control.stub_backend import StubBackend
+from software.firmware_sil.signals import GasMode, Mode
+
+FAST = dict(purge_time_s=2, reduce_time_s=10, bond_time_min=0.2)
+
+
+def make_runtime(recipe=None, aligner=None, yield_fn=None, logger=None, seed=0):
+    seq = ProcessSequencer(recipe or Recipe(name="test", **FAST), aligner=aligner or PerfectAligner(),
+                           yield_fn=yield_fn, logger=logger)
+    return ProcessRuntime(StubBackend(seed=seed), seq)
+
+
+def codes(rt):
+    return {a["code"] for a in rt.seq.alarms.visible()}
+
+
+@pytest.fixture(scope="module")
+def _at_bond_hold():
+    rt = make_runtime()
+    rt.command(Cmd.START)
+    assert rt.run_until(lambda r: r.seq.step == Step.BOND and r.seq.hold_t is not None, 200)
+    rt.run_for(1.0)
+    return rt
+
+
+@pytest.fixture
+def at_bond(_at_bond_hold):
+    return copy.deepcopy(_at_bond_hold)
+
+
+@pytest.fixture(scope="module")
+def _at_align():
+    rt = make_runtime()
+    rt.command(Cmd.START)
+    assert rt.until_step(Step.ALIGN, max_s=60)
+    return rt
+
+
+@pytest.fixture
+def at_align(_at_align):
+    return copy.deepcopy(_at_align)
+
+
+# ── 정상 공정 ───────────────────────────────────────────────
+def test_full_process_with_vision_and_yield(tmp_path):
+    logger = ProcessLogger(folder=tmp_path)
+    rec = Recipe(name="full", **{**FAST, "bond_time_min": 0.5})
+    rt = make_runtime(rec, aligner=SimAligner(seed=1),
+                      yield_fn=lambda r: __import__("software.yield_sim", fromlist=["predict"])
+                      .predict(r, n_wafers=20), logger=logger)
+    ok, _ = rt.command(Cmd.START)
+    assert ok
+    assert rt.until_step(Step.DONE, Step.FAULT, max_s=300)
+    assert rt.seq.step == Step.DONE, rt.seq.alarms.visible()
+
+    events = [r["event"] for r in rt.seq.logger.rows]
+    order = ["→REDUCTION", "→ALIGN", "→TACK", "접촉 감지", "→PUMPDOWN", "본딩 시작", "본딩 완료",
+             "→COOL", "→UNLOAD", "→DONE"]
+    idx = [next(i for i, e in enumerate(events) if key in e) for key in order]
+    assert idx == sorted(idx)
+    assert rt.seq.align_result["ok"]
+    assert 0.0 <= rt.seq.yield_result["yield"] <= 1.0
+
+    with open(logger.path, encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    assert rows[0][:3] == ["t_s", "step", "t_tool_c"]
+    assert rows[-1][0] == "SUMMARY"
+    assert len(rows) > 500                       # 100 ms 주기 기록
+
+
+def test_bond_conditions(at_bond):
+    """본딩 유지 중: 250 °C ± 2, 44 N ± 0.5, 진공 10⁻³ Torr 이하."""
+    rt = at_bond
+    for _ in range(20):
+        rt.run_for(0.25)
+        s = rt.sensors
+        assert abs(s.tc_tool_c - 250) < 2.0
+        assert abs(s.loadcell_n - 44) < 0.5
+        assert s.p_chamber_torr <= 1e-3
+
+
+# ── 인터록 (규약 8장) ───────────────────────────────────────
+@pytest.mark.parametrize("fault,code", [
+    ("door_open", "A002"), ("coolant_low", "A004"), ("estop", "A001"), ("h2_leak", "A006"),
+])
+def test_hw_interlock_trips_relay(at_bond, fault, code):
+    """HW 인터록: 안전 릴레이가 떨어져 히터 전원 차단 + STO (Z축은 그 자리에 정지)."""
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, fault)
+    rt.run_for(0.2)
+    assert rt.seq.step == Step.FAULT
+    assert code in codes(rt)
+    assert rt.sp.mode == Mode.SAFE
+    assert rt.fw.hw_heater_cut and rt.fw.sto_active
+    z0 = rt.sensors.z_enc_mm
+    rt.run_for(1.0)
+    assert abs(rt.sensors.z_enc_mm - z0) < 0.01
+
+
+@pytest.mark.parametrize("fault,code", [("cam_in", "A008"), ("overload", "A005")])
+def test_sw_interlock_retracts(at_bond, fault, code):
+    """SW 인터록: 펌웨어 SAFE 모드로 히터 OFF, Z 0.5 mm 후퇴 → 하중 해제."""
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, fault)
+    rt.run_for(0.2)
+    assert rt.seq.step == Step.FAULT
+    assert code in codes(rt)
+    assert rt.sp.mode == Mode.SAFE
+    rt.run_for(1.0)
+    assert rt.sensors.loadcell_n < 1.0
+
+
+def test_hw_interlocks_cut_heater_power(at_bond):
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, "door_open")
+    rt.run_for(0.1)
+    assert rt.fw.hw_heater_cut and not rt.sensors.safety_relay_ok
+
+
+def test_h2_leak_closes_gas(at_bond):
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, "h2_leak")
+    rt.run_for(0.1)
+    assert rt.sp.gas_mode == GasMode.OFF
+
+
+def test_overtemp_two_layer_protection(at_bond):
+    """SSR 단락: SW 가 410 °C 에서 FAULT → 그래도 히터가 켜져 있으면 HW 서모스탯 430 °C 가 전원 차단."""
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, "overtemp")
+    peak, relay_dropped = 0.0, False
+    for _ in range(300):
+        rt.run_for(0.05)
+        peak = max(peak, rt.backend.plant.head.t_tool_c)
+        relay_dropped |= not rt.sensors.safety_relay_ok
+    assert "A003" in codes(rt)
+    assert rt.seq.step == Step.FAULT
+    assert relay_dropped
+    assert peak < 445.0
+    assert rt.sensors.tc_tool_c < peak - 20      # 차단 후 식고 있음
+
+
+def test_reset_requires_ack_and_cleared_cause(at_bond):
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, "door_open")
+    rt.run_for(0.2)
+    ok, msg = rt.command(Cmd.RESET)
+    assert not ok and "A002" in msg              # 확인 전
+    rt.command(Cmd.ACK_ALARM)
+    ok, _ = rt.command(Cmd.RESET)
+    assert not ok                                # 도어 아직 열림 (HW 입력)
+    rt.backend.clear_faults()                    # 도어 닫음
+    rt.run_for(0.1)
+    ok, _ = rt.command(Cmd.RESET)
+    assert ok and rt.seq.step == Step.IDLE
+    assert rt.sensors.safety_relay_ok or rt.backend.plant.relay_ok
+
+
+def test_qtime_exceeded_requalifies_then_faults(at_align):
+    rt = at_align
+    rt.command(Cmd.INJECT_FAULT, "qtime_delay")
+    rt.run_for(0.1)
+    assert rt.seq.step == Step.REDUCTION and "A007" in codes(rt)
+    assert rt.until_step(Step.ALIGN, max_s=60)    # 재환원 후 다시 정렬
+    rt.command(Cmd.INJECT_FAULT, "qtime_delay")
+    rt.run_for(0.1)
+    assert rt.seq.step == Step.FAULT and "A903" in codes(rt)
+
+
+# ── 명령 (규약 4.2) ────────────────────────────────────────
+def test_stop_during_bond_cools_and_returns_idle(at_bond):
+    rt = at_bond
+    ok, _ = rt.command(Cmd.STOP)
+    assert ok and rt.seq.step == Step.COOL
+    assert rt.until_step(Step.IDLE, max_s=120)
+    assert rt.sensors.tc_tool_c <= 101 and rt.sensors.z_enc_mm < 1.5
+
+
+def test_pause_only_where_allowed(at_bond, at_align):
+    ok, _ = at_bond.command(Cmd.PAUSE)
+    assert not ok and "A102" in codes(at_bond)
+    ok, _ = at_align.command(Cmd.PAUSE)
+    assert ok
+    n = at_align.seq.align_attempts
+    at_align.run_for(2.0)
+    assert at_align.seq.align_attempts == n     # 정지 중에는 측정 안 함
+    at_align.command(Cmd.RESUME)
+    assert at_align.until_step(Step.TACK, max_s=10)
+
+
+def test_invalid_recipe_rejected():
+    rt = make_runtime()
+    ok, msg = rt.command(Cmd.LOAD_RECIPE, {"bond_force_n": 80})
+    assert not ok and "A101" in codes(rt)
+    assert rt.seq.recipe.bond_force_n == 44.0
+    ok, _ = rt.command(Cmd.LOAD_RECIPE, {"name": "ok", "bond_force_n": 40, **FAST})
+    assert ok and rt.seq.recipe.bond_force_n == 40
+
+
+def test_tool_change_locked_when_hot(at_bond):
+    rt = at_bond
+    rt.command(Cmd.STOP)
+    rt.until_step(Step.IDLE, max_s=120)
+    ok, _ = rt.command(Cmd.TOOL_CHANGE)          # 약 100 °C → 잠금
+    assert not ok and "A009" in codes(rt)
+    rt.run_until(lambda r: r.sensors.tc_tool_c < 55, max_s=200)
+    ok, _ = rt.command(Cmd.TOOL_CHANGE)
+    assert ok
+
+
+def test_start_rejected_while_running(at_bond):
+    ok, _ = at_bond.command(Cmd.START)
+    assert not ok
