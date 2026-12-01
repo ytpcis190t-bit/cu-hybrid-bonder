@@ -47,8 +47,15 @@ pip install -r requirements.txt
 python -m pytest software/tests -q     # 전체 시험
 python -m simulation.digital_twin      # 열·하중·온도 루프 결과 → control_results.png
 python -m software.yield_sim           # 수율 데모 시나리오 → wafermaps.png
-# python -m software.hmi.main          # HMI (작업 예정)
+python -m software.hmi.main            # HMI 실행 (장비: 임시 대역)
+python -m software.hmi.main --backend sil   # SIL 펌웨어 완성 후
 ```
+
+### HMI 사용법
+1. 왼쪽 **레시피** 에서 프리셋 선택 (표준 / 불량 유도 Rq 4.0 nm / 불량 유도 ΔT 20 K / 고온 300 °C / 빠른 시험)
+2. 위쪽 **배속** 60× → **START** (표준 30 min 공정이 실제 약 35 s)
+3. 공정 중 오른쪽 **데모: 고장 주입** 버튼으로 인터록 시연 → **알람 확인** → (원인 해소) → **RESET**
+4. 공정 로그는 `logs/` 폴더에 CSV 로 저장
 
 ## 7. 저장소 구조
 ```
