@@ -41,16 +41,20 @@ SIL 펌웨어 (고정 주기 제어 루프: 하중 1 ms · 온도 10 ms)
 | | | | | | |
 
 ## 6. 실행 방법
+저장소 최상위 폴더에서 실행합니다.
 ```bash
 pip install -r requirements.txt
-python -m software.hmi.main
+python -m pytest software/tests -q     # 전체 시험
+python -m simulation.digital_twin      # 열·하중·온도 루프 결과 → control_results.png
+python -m software.yield_sim           # 수율 데모 시나리오 → wafermaps.png
+# python -m software.hmi.main          # HMI (작업 예정)
 ```
 
 ## 7. 저장소 구조
 ```
 docs/         보고서 · 다이어그램
 hardware/     CAD · 2D 도면 · 배선도·인터록 회로도 · BOM
-software/     control · hmi · vision · yield · firmware_sil · tests
+software/     control · hmi · vision · yield_sim · firmware_sil · tests
 simulation/   디지털 트윈 파일 · 시뮬레이션 영상(대용량은 Release)
 midterm/      중간고사 원본 자료
 ```
