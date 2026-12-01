@@ -55,5 +55,21 @@ class ProcessRuntime:
         names = {Step(s) for s in steps}
         return self.run_until(lambda rt: rt.seq.step in names, max_s)
 
+    def skip_steady(self, max_s):
+        """정상상태 유지 구간이면 최대 max_s 만큼 건너뛴다. 실제로 건너뛴 시간 [s] 을 돌려준다.
+
+        유지 구간에서는 온도·하중·압력이 이미 일정하므로 1 ms 계산을 생략해도 결과가 같다.
+        건너뛴 사실은 공정 로그에 이벤트로 남는다.
+        """
+        sec = min(max_s, self.seq.skippable_s())
+        if sec < 1.0:
+            return 0.0
+        self.seq.skip(sec)
+        self.t_s += sec
+        plant = getattr(self.backend, "plant", None)
+        if plant is not None:
+            plant.t_s += sec
+        return sec
+
     def state(self):
         return self.seq.state()

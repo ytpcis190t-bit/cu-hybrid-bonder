@@ -140,7 +140,8 @@ def test_h2_leak_closes_gas(at_bond):
 
 
 def test_overtemp_two_layer_protection(at_bond):
-    """SSR 단락: SW 가 410 °C 에서 FAULT → 그래도 히터가 켜져 있으면 HW 서모스탯 430 °C 가 전원 차단."""
+    """SSR 단락: 히터(툴보다 뜨거움)에 붙은 HW 서모스탯 430 °C 가 전원을 끊고,
+    SW 는 툴 410 °C · 열전대 불일치 · 서모스탯 신호로 FAULT. 어느 쪽이 먼저든 툴이 445 °C 를 넘지 않아야 한다."""
     rt = at_bond
     rt.command(Cmd.INJECT_FAULT, "overtemp")
     peak, relay_dropped = 0.0, False

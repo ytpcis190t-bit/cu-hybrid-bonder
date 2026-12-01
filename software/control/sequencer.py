@@ -133,6 +133,9 @@ class ProcessSequencer:
         self._pending_events = []
 
     def _goto(self, step: Step, why=""):
+        if getattr(self, "_skipped_in_step", 0.0) > 0:
+            self._event(f"정상상태 빨리감기 합계 {self._skipped_in_step:.0f} s ({self.step.value})")
+        self._skipped_in_step = 0.0
         self._event(f"{self.step.value}→{step.value}" + (f" ({why})" if why else ""))
         self.step = step
         self.step_elapsed = 0.0
@@ -528,6 +531,39 @@ class ProcessSequencer:
         self.logger.close()
         self.message = "완료" + (f" — 예측 수율 {self.yield_result['yield'] * 100:.1f} %"
                                 if self.yield_result else "")
+
+    # ── 정상상태 빨리감기 (HMI 배속용) ─────────────────────
+    def skippable_s(self, margin_s=2.0):
+        """지금 건너뛰어도 되는 시간 [s]. 온도·하중이 이미 안정된 유지 구간에서만 0 보다 크다.
+
+        끝나기 margin_s 전까지만 건너뛰어서, 단계가 바뀌는 순간은 항상 1 ms 동역학으로 계산한다.
+        """
+        if self.paused or self.trips:
+            return 0.0
+        r, s, sp = self.recipe, self.sensors, self.sp
+        if sp.t_set_c is None or abs(s.tc_tool_c - sp.t_set_c) > self.cfg.temp_tol_c:
+            return 0.0                                   # 온도가 흔들리면 빨리감기 안 함
+        if self.step == Step.REDUCTION and self.sub == "hold":
+            rem = r.reduce_time_s - self.sub_t
+        elif self.step == Step.BOND and self.hold_t is not None:
+            if abs(s.loadcell_n - sp.force_set_n) > 1.0:
+                return 0.0
+            rem = r.bond_time_min * 60 - self.hold_t
+        else:
+            return 0.0
+        return max(0.0, rem - margin_s)
+
+    def skip(self, sec):
+        """유지 타이머를 sec 만큼 앞당긴다 (skippable_s 이하로만 호출)."""
+        if self.step == Step.REDUCTION:
+            self.sub_t += sec
+        elif self.step == Step.BOND:
+            self.hold_t += sec
+        self.step_elapsed += sec
+        self.t_s += sec
+        if not getattr(self, "_skipped_in_step", 0.0):
+            self._event(f"정상상태 빨리감기 시작 ({self.step.value}) — 온도·하중 안정 구간")
+        self._skipped_in_step = getattr(self, "_skipped_in_step", 0.0) + sec
 
     # ── 출력 ──────────────────────────────────────────────
     def _log(self):
