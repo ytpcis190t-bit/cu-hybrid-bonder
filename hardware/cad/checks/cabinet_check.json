@@ -1,0 +1,166 @@
+{
+ "parts": 142,
+ "bom_items": 18,
+ "internal": {
+  "checked": 5,
+  "cross": [],
+  "intra": [
+   [
+    42,
+    "장비 연결 케이블",
+    42,
+    "장비 연결 케이블",
+    85.3
+   ],
+   [
+    42,
+    "장비 연결 케이블",
+    42,
+    "장비 연결 케이블",
+    36.0
+   ],
+   [
+    25,
+    "문",
+    25,
+    "경첩",
+    447.3
+   ],
+   [
+    25,
+    "문",
+    25,
+    "경첩",
+    447.3
+   ],
+   [
+    25,
+    "문",
+    25,
+    "경첩",
+    447.3
+   ]
+  ]
+ },
+ "door": [
+  {
+   "deg": 0,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 116.0
+  },
+  {
+   "deg": 5,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 116.4
+  },
+  {
+   "deg": 10,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 119.6
+  },
+  {
+   "deg": 15,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 125.5
+  },
+  {
+   "deg": 30,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 174.4
+  },
+  {
+   "deg": 60,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 352.6
+  },
+  {
+   "deg": 90,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 466.0
+  },
+  {
+   "deg": 105,
+   "hits_cabinet": [],
+   "hits_machine": [],
+   "checked": 0,
+   "min_gap_machine": 467.2
+  }
+ ],
+ "door_inner_sweep_min": [
+  8,
+  10.0
+ ],
+ "door_closed_inner_gap": 55.1,
+ "machine": [
+  {
+   "state": "대기",
+   "hits": [],
+   "checked": 0,
+   "min_gap": 22.6
+  },
+  {
+   "state": "접합 (Z −65)",
+   "hits": [],
+   "checked": 0,
+   "min_gap": 22.6
+  },
+  {
+   "state": "접합 · XY +10",
+   "hits": [],
+   "checked": 0,
+   "min_gap": 22.6
+  },
+  {
+   "state": "접합 · XY −10",
+   "hits": [],
+   "checked": 0,
+   "min_gap": 22.6
+  },
+  {
+   "state": "카메라 삽입",
+   "hits": [],
+   "checked": 0,
+   "min_gap": 22.6
+  }
+ ],
+ "gap_granite_wall": 115.0,
+ "cabinet_bbox": [
+  [
+   -777.0,
+   -206.0,
+   -100.0
+  ],
+  [
+   -300.0,
+   80.0,
+   680.0
+  ]
+ ],
+ "layout_bbox": [
+  [
+   -777.0,
+   -270.0,
+   -100.0
+  ],
+  [
+   295.0,
+   270.0,
+   880.0
+  ]
+ ],
+ "sec": 3.5
+}
