@@ -1,0 +1,138 @@
+{
+ "temp": {
+  "midterm_claim_overshoot_c": 2.8,
+  "midterm_structure_in_twin_overshoot_c": 21.34,
+  "final_overshoot_c": 1.1,
+  "final_hold_band_c": 0.41
+ },
+ "delay": {
+  "midterm": {
+   "2": 0.3,
+   "5": 0.3,
+   "8": 0.4,
+   "12": 3.0
+  },
+  "midterm_unstable_ms": 13,
+  "sil_guard_off": {
+   "2": {
+    "overshoot_n": 0.02,
+    "diverged": false
+   },
+   "5": {
+    "overshoot_n": 0.024,
+    "diverged": false
+   },
+   "8": {
+    "overshoot_n": 0.033,
+    "diverged": false
+   },
+   "10": {
+    "overshoot_n": 0.134,
+    "diverged": false
+   },
+   "12": {
+    "overshoot_n": 3.738,
+    "diverged": false
+   },
+   "13": {
+    "overshoot_n": 8.201,
+    "diverged": false
+   },
+   "14": {
+    "overshoot_n": 46.542,
+    "diverged": true
+   }
+  },
+  "sil_guard_on": {
+   "2": {
+    "alarms": [],
+    "stopped": false
+   },
+   "5": {
+    "alarms": [],
+    "stopped": false
+   },
+   "8": {
+    "alarms": [
+     "A901"
+    ],
+    "stopped": false
+   },
+   "10": {
+    "alarms": [
+     "A901"
+    ],
+    "stopped": false
+   },
+   "12": {
+    "alarms": [
+     "A901",
+     "A902"
+    ],
+    "stopped": true
+   },
+   "13": {
+    "alarms": [
+     "A901",
+     "A902"
+    ],
+    "stopped": true
+   },
+   "14": {
+    "alarms": [
+     "A901",
+     "A902"
+    ],
+    "stopped": true
+   }
+  },
+  "policy": "8 ms 경고 A901 · 11 ms 가압 거부 A902"
+ },
+ "runaway": [
+  {
+   "layer": "중간: 서모스탯만 (430 °C 바이메탈)",
+   "heater_peak_c": 718.1,
+   "tool_peak_c": 706.9,
+   "alarms": [
+    "A003"
+   ]
+  },
+  {
+   "layer": "기말: + TC2 한계 제어기 (HW SR2)",
+   "heater_peak_c": 477.2,
+   "tool_peak_c": 467.5,
+   "alarms": [
+    "A003"
+   ]
+  },
+  {
+   "layer": "기말: + 펌웨어 히터 감시 A010 (SW)",
+   "heater_peak_c": 320.0,
+   "tool_peak_c": 303.6,
+   "alarms": [
+    "A010"
+   ]
+  }
+ ],
+ "cycle": {
+  "result": "DONE",
+  "total_s": 456.4,
+  "steps_s": {
+   "LOADLOCK_PURGE": 29.8,
+   "REDUCTION": 127.1,
+   "ALIGN": 1.1,
+   "TACK": 10.5,
+   "PUMPDOWN": 133.4,
+   "BOND": 126.9,
+   "COOL": 23.9,
+   "UNLOAD": 2.8,
+   "DONE": 0.0
+  },
+  "alarms": [],
+  "align_ok": true,
+  "yield_pred_this_run": 0.0,
+  "yield_pred_standard_30min": 0.934,
+  "note": "본딩 유지 2 min 으로 단축해 그림 (표준 30 min 은 HMI 빨리감기로 같은 흐름). 2 min 은 Liu 모델상 접합 면적이 부족해 이 실행의 예측 수율은 낮다"
+ },
+ "wall_time_s": 18.1
+}

@@ -32,9 +32,17 @@ SilBackend ── 통신 지연 5 ms ──────────────�
 - 수율: Liu (2015) 식 (3) 기반 Monte Carlo
 
 ## 4. 고도화 내역 (중간고사 대비)
+자세한 표와 그림: [`docs/upgrade_comparison.md`](docs/upgrade_comparison.md) (`python -m simulation.compare`로 다시 생성)
+
 | 항목 | 중간고사 | 기말 | 근거 |
 |---|---|---|---|
-| | | | |
+| 시스템 | 계산 · 스크립트를 각각 따로 | HMI → 시퀀서 → SIL 펌웨어 → HW 인터록 → 트윈 폐루프 | 2장 |
+| 공정 시퀀스 | 흐름도 (개념) | 8단계 자동 실행, 1 사이클 알람 0건 | CMP_02 |
+| 온도 오버슈트 | 2.8 °C (단순 모델) | 트윈 재현 21.3 °C → 개선 1.1 °C · 유지 ±0.41 °C | CMP_01 ① |
+| 통신 지연 | 13 ms 불안정 (계산 1회) | 8 ms 경고 · 11 ms 가압 거부 규칙 | CMP_01 ② |
+| 히터 폭주 최고 | 718 °C (서모스탯만) | 320 °C (TC2 한계 + 펌웨어 감시) | CMP_01 ③ |
+| 고장 시험 | 없음 | HW 17/17 · SIL 9/9 · 시퀀서 11/11 | sil_crosscheck |
+| 자동 테스트 | 0개 | 127개 | pytest |
 
 ## 5. 트러블슈팅 로그
 <!-- 담당: 고민수 — Issues 링크로 정리 -->
@@ -51,6 +59,7 @@ python -m simulation.digital_twin      # 열·하중·온도 루프 결과 → c
 python -m software.yield_sim           # 수율 데모 시나리오 → wafermaps.png
 python -m simulation.sil sil_out       # SIL: 본딩 사이클 · 통신 지연 · 교차 확인 9건 · 폭주 보호 (그림 5장)
 python -m simulation.sil.sequencer_check   # 시퀀서 연결 교차 확인 11건 + 복구 절차
+python -m simulation.compare           # 고도화 전후 비교 그림 2장 + 공정 1 사이클 (docs/upgrade_comparison.md)
 python -m software.hmi.main            # HMI (SIL 펌웨어 + HW 인터록, 통신 지연 5 ms)
 python -m software.hmi.main --delay-ms 12  # 통신 지연 시연 (8 ms 초과 A901, 11 ms 초과 A902)
 ```
