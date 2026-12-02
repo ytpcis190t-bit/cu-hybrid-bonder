@@ -31,3 +31,8 @@ Thumbs.db
 # 대용량 영상 (Release에 첨부)
 simulation/videos/*.mp4
 simulation/videos/*.mov
+
+# 데모 실행 결과 (README 6장 명령이 최상위 폴더에 만드는 파일 — 커밋하지 않음)
+/wafermaps.png
+/control_results.png
+/sil_out/

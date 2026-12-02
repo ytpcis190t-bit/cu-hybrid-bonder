@@ -69,7 +69,7 @@ SilBackend ── 통신 지연 5 ms ──────────────�
 저장소 최상위 폴더에서 실행합니다.
 ```bash
 pip install -r requirements.txt
-python -m pytest software/tests -q     # 전체 시험
+python -m pytest -q                    # 전체 시험 127개 (SW 110 + HW 인터록 17), 약 3분
 python -m simulation.digital_twin      # 열·하중·온도 루프 결과 → control_results.png
 python -m software.yield_sim           # 수율 데모 시나리오 → wafermaps.png
 python -m simulation.sil sil_out       # SIL: 본딩 사이클 · 통신 지연 · 교차 확인 9건 · 폭주 보호 (그림 5장)
