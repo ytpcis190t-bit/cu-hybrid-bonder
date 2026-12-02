@@ -1,4 +1,4 @@
-"""docs/troubleshooting.md 의 T01–T15 를 GitHub Issue 로 올리고, 해결된 상태(Closed)로 닫는다.
+"""docs/troubleshooting.md 의 T01–T16 을 GitHub Issue 로 올리고, 해결된 상태(Closed)로 닫는다.
 
 준비 (한 번만):  GitHub CLI 설치 후 로그인
     winget install --id GitHub.cli        (설치 뒤 Git Bash 를 새로 열기)
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "troubleshooting.md"
-GROUP = {range(1, 6): "중간고사 설계 단계", range(6, 9): "기말 SW 개발", range(9, 16): "기말 SIL 통합"}
+GROUP = {range(1, 6): "중간고사 설계 단계", range(6, 9): "기말 SW 개발", range(9, 16): "기말 SIL 통합", range(16, 30): "코드 동결 점검"}
 
 
 def parse():
@@ -48,8 +48,8 @@ def gh(*args):
 def main():
     dry = "--dry-run" in sys.argv
     items = parse()
-    if len(items) != 15:
-        sys.exit(f"T01–T15 중 {len(items)}건만 읽힘 — docs/troubleshooting.md 의 '## Txx · 제목' 형식을 확인")
+    if len(items) < 16:
+        sys.exit(f"{len(items)}건만 읽힘 — docs/troubleshooting.md 의 '## Txx · 제목' 형식을 확인")
     if dry:
         for it in items:
             print(f"{it['title']}   [troubleshooting, {it['label']}]")

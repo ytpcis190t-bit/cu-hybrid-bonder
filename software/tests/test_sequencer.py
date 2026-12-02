@@ -162,6 +162,24 @@ def test_reset_requires_ack_and_cleared_cause(at_bond):
     assert rt.sensors.safety_relay_ok and not rt.fw.sto_active  # 안전 릴레이 재투입
 
 
+@pytest.mark.parametrize("fault,code", [("heater_short", "A010"), ("overload_sw", "A005")])
+def test_fw_latched_alarm_needs_single_ack(at_bond, fault, code):
+    """펌웨어 래치 알람: HMI 순서(알람 확인 1회 → 고장 원인 제거 → RESET)로 한 번에 복구 (v1.0-rc2 수정)."""
+    rt = at_bond
+    rt.command(Cmd.INJECT_FAULT, fault)
+    rt.run_for(3.0)
+    assert code in codes(rt)
+    rt.command(Cmd.ACK_ALARM)
+    rt.run_for(1.0)                                           # 확인 뒤 같은 알람이 다시 쌓이면 안 됨
+    assert [a["code"] for a in rt.seq.alarms.visible()].count(code) == 1
+    rt.command(Cmd.CLEAR_FAULTS)
+    rt.run_for(1.0)
+    ok, msg = rt.command(Cmd.RESET)
+    assert ok, msg
+    rt.run_for(2.0)
+    assert rt.seq.step == Step.IDLE and not rt.seq.alarms.visible() and rt.sensors.safety_relay_ok
+
+
 def test_qtime_exceeded_requalifies_then_faults(at_align):
     rt = at_align
     rt.command(Cmd.INJECT_FAULT, "qtime_delay")
