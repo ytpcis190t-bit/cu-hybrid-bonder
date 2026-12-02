@@ -320,8 +320,14 @@ class ProcessSequencer:
         running = self.step in RUNNING_STEPS
         trips = evaluate(self.sensors, self.fw, self.il_cfg, running=running)
         cause = evaluate(self.sensors, self.fw, self.il_cfg, running=running, include_fw=False)
+        # [수정 최인수 v1.0-rc2] 펌웨어 래치만 남은 트립(원인은 사라짐)은 래치 1회당 알람 1건.
+        # 전에는 알람 확인 후 매 틱 같은 알람이 새로 쌓여 RESET 이 거부됐다 (A010 · A005 등).
+        fw_alarmed = getattr(self, "_fw_alarmed", set())
         for il, detail in trips.items():
-            self._alarm(IL_ALARM[il], detail)
+            if il in cause or il not in fw_alarmed:
+                self._alarm(IL_ALARM[il], detail)
+                fw_alarmed.add(il)
+        self._fw_alarmed = {il for il in fw_alarmed if il in trips}   # 래치가 풀리면 잊음
         for il, code in IL_ALARM.items():           # 원인이 사라진 인터록 알람은 '해소'로 표시
             if il not in cause and il not in ("IL_QTIME", "IL_TOOL_HOT"):
                 self.alarms.clear_condition(code)

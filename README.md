@@ -42,10 +42,10 @@ SilBackend ── 통신 지연 5 ms ──────────────�
 | 통신 지연 | 13 ms 불안정 (계산 1회) | 8 ms 경고 · 11 ms 가압 거부 규칙 | CMP_01 ② |
 | 히터 폭주 최고 | 718 °C (서모스탯만) | 320 °C (TC2 한계 + 펌웨어 감시) | CMP_01 ③ |
 | 고장 시험 | 없음 | HW 17/17 · SIL 9/9 · 시퀀서 11/11 | sil_crosscheck |
-| 자동 테스트 | 0개 | 127개 | pytest |
+| 자동 테스트 | 0개 | 129개 | pytest |
 
 ## 5. 트러블슈팅 로그
-문제 15건 (중간 설계 T01–T05 · 기말 SW 개발 T06–T08 · SIL 통합 T09–T15). 자세한 내용: [`docs/troubleshooting.md`](docs/troubleshooting.md), 각 번호를 누르면 Issue로 이동.
+문제 16건 (중간 설계 T01–T05 · 기말 SW 개발 T06–T08 · SIL 통합 T09–T15 · 코드 동결 점검 T16). 자세한 내용: [`docs/troubleshooting.md`](docs/troubleshooting.md), 각 번호를 누르면 Issue로 이동.
 
 | # | 문제 | 원인 | 해결 | 결과 |
 |---|---|---|---|---|
@@ -64,12 +64,13 @@ SilBackend ── 통신 지연 5 ms ──────────────�
 | [T13](../../issues?q=is%3Aissue+T13) | 사건성 알람 뒤 RESET 불가 | 원인 남음 상태 유지 | 확인만으로 해소 | 11/11 |
 | [T14](../../issues?q=is%3Aissue+T14) | 확인 후 알람 재발생 | 중복 판정이 확인 전만 봄 | 원인 남으면 1건 유지 | RESET 정상 |
 | [T15](../../issues?q=is%3Aissue+T15) | hw_params.json 누락 | 웹 업로드 PR에서 빠짐 | 복원 → 원본 교체 | 127 테스트 통과 |
+| [T16](../../issues?q=is%3Aissue+T16) | 래치 알람 확인 후 RESET 거부 | 확인한 알람이 매 틱 새로 쌓임 | 래치 1회당 알람 1건 | 확인 1회로 복구 |
 
 ## 6. 실행 방법
 저장소 최상위 폴더에서 실행합니다.
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                    # 전체 시험 127개 (SW 110 + HW 인터록 17), 약 3분
+python -m pytest -q                    # 전체 시험 129개 (SW 112 + HW 인터록 17), 약 3분
 python -m simulation.digital_twin      # 열·하중·온도 루프 결과 → control_results.png
 python -m software.yield_sim           # 수율 데모 시나리오 → wafermaps.png
 python -m simulation.sil sil_out       # SIL: 본딩 사이클 · 통신 지연 · 교차 확인 9건 · 폭주 보호 (그림 5장)
