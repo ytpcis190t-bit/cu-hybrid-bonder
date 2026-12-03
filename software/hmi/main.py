@@ -55,6 +55,19 @@ def _pick_font(app):
     return None
 
 
+_QUIET = ("registerTimer", "precise timer", "propagateSizeHints")
+
+
+def _quiet_qt_messages():
+    """Windows 타이머 정밀도 알림 등 동작과 무관한 Qt 경고를 숨긴다 (v1.0). 나머지 메시지는 그대로 출력."""
+    from PySide6.QtCore import qInstallMessageHandler
+
+    def handler(mode, ctx, msg):
+        if not any(k in msg for k in _QUIET) and sys.stderr:
+            sys.stderr.write(msg + "\n")
+    qInstallMessageHandler(handler)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Cu–Cu 하이브리드 TC 본더 HMI")
     ap.add_argument("--delay-ms", type=float, default=5.0)
@@ -68,6 +81,7 @@ def main(argv=None):
     from .controller import SimController
     from .main_window import MainWindow
 
+    _quiet_qt_messages()
     app = QApplication.instance() or QApplication(sys.argv)
     _pick_font(app)
     rt, name = build_runtime(args.seed, args.log_dir, args.delay_ms)

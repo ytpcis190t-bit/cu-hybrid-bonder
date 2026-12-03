@@ -89,6 +89,15 @@ python -m software.hmi.main --delay-ms 12  # 통신 지연 시연 (8 ms 초과 A
 5. **수율 예측** 탭: 웨이퍼 맵(판정 / 접합 면적률), Rq·본딩 시간에 따른 수율 곡선과 현재 레시피 위치
 6. 공정 로그는 `logs/` 폴더에 CSV 로 저장
 
+### 배포본 (파이썬 없이 실행)
+- [Releases](../../releases) 에서 `CuHybridBonder_HMI_v1.0_win64.zip` 을 받아 압축을 풀고 `CuHybridBonder_HMI.exe` 실행 (Windows 10/11 64-bit). 공정 로그는 exe 옆 `logs/` 에 저장
+- 직접 만들기 (Windows, 저장소 최상위 폴더):
+  ```bash
+  pip install pyinstaller
+  pyinstaller tools/hmi.spec --noconfirm     # → dist/CuHybridBonder_HMI/CuHybridBonder_HMI.exe
+  ```
+- 시연 영상 자동 녹화: `python tools/record_demo.py` (ffmpeg 필요, 자막 포함 · 음성 없음)
+
 ## 7. 저장소 구조
 ```
 docs/         보고서 · 다이어그램

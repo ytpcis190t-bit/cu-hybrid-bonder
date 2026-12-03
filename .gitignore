@@ -12,6 +12,7 @@ venv/
 build/
 dist/
 *.spec
+!tools/hmi.spec
 
 # 실행 로그 (샘플만 커밋)
 logs/
