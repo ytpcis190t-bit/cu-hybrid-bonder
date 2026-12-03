@@ -34,6 +34,8 @@ F_TEXT = ImageFont.truetype(FONT_DIR + "NotoSansCJK-Regular.ttc", 25, index=1)
 F_TAG = ImageFont.truetype(FONT_DIR + "NotoSansCJK-Bold.ttc", 18, index=1)
 ORANGE = (224, 122, 63)
 TEAL = (22, 166, 194)
+# Noto CJK KR 에 없는 아래·위 첨자 글자 → 보통 글자 (자막에 □ 로 나오던 문제)
+_GLYPH = str.maketrans({"₂": "2", "⁻": "-", "⁰": "0", "¹": "1", "²": "2", "³": "3"})
 
 
 class Recorder:
@@ -93,8 +95,8 @@ class Recorder:
                 d.text((x0 + 8, ty + 1), label, font=F_TAG, fill="white")
             self.hl = (r, label, left - 1) if left > 1 else None
         d.rectangle((0, H, 8, H + CAP), fill=TEAL)
-        d.text((26, H + 12), self.title, font=F_TITLE, fill=(120, 214, 232))
-        for i, line in enumerate(self.text.split("\n")[:2]):
+        d.text((26, H + 12), self.title.translate(_GLYPH), font=F_TITLE, fill=(120, 214, 232))
+        for i, line in enumerate(self.text.translate(_GLYPH).split("\n")[:2]):
             d.text((26, H + 50 + i * 33), line, font=F_TEXT, fill="white")
         self.ff.stdin.write(canvas.tobytes())
         self.n += 1
@@ -175,10 +177,10 @@ class Recorder:
 
 STEP_TEXT = {
     "LOADLOCK_PURGE": "① 로드락 N₂ 퍼지 — 산소 · 수분 제거",
-    "REDUCTION": "② 150 °C 포름산 환원 — Cu 표면 산화막 제거",
+    "REDUCTION": "② 150 °C N₂/H₂ 4 % 환원 — Cu 표면 산화막 제거",
     "ALIGN": "③ 비전 정렬 — 상·하부 L/R 마크 NCC 검출, 허용 ±1 µm",
     "TACK": "④ 상압 가접합 5 N — 진공에서는 웨이퍼를 잡을 수 없어서 배기 전에 고정",
-    "PUMPDOWN": "⑤ 10⁻³ Torr 배기 (로그 압력 타일 확인)",
+    "PUMPDOWN": "⑤ 10^-3 Torr (0.001 Torr) 배기 — 압력 타일 확인",
     "BOND": "⑥ 본딩 250 °C · 44 N — 정상상태 구간은 빨리감기로 건너뜀",
     "COOL": "⑦ 냉각 100 °C 까지 — 하중 해제",
     "UNLOAD": "⑧ 언로드",
