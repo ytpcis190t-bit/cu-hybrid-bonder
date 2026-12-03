@@ -28,7 +28,7 @@ python -m simulation.compare        # simulation/compare/results/ 에 그림 2�
 | 수율 예측 | 단독 스크립트 | 모듈화 후 중간 결과와 숫자 일치(테스트 24개) + 레시피와 연동해 HMI에서 예측 · 민감도 표시. 표준 레시피 93.4 % | 수율 탭 |
 | HMI | 없음 | PySide6 HMI: 실시간 그래프, 인터록 패널, 고장 주입 10종, 정상상태 빨리감기 | `software/hmi` |
 | 열 응답 | 400 °C 승온 6.5 s · 냉각 400 → 100 °C 30 s (모델) | 트윈 5.9 s · 34.7 s, SIL 본딩 냉각 250 → 100 °C 23.7 s | `python -m simulation.digital_twin` |
-| 검증 자동화 | 자동 테스트 0개 | pytest **129개** 통과 | `pytest` |
+| 검증 자동화 | 자동 테스트 0개 | pytest **132개** 통과 | `pytest` |
 
 ## 2. 그림
 

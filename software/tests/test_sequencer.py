@@ -163,21 +163,24 @@ def test_reset_requires_ack_and_cleared_cause(at_bond):
 
 
 @pytest.mark.parametrize("fault,code", [("heater_short", "A010"), ("overload_sw", "A005")])
-def test_fw_latched_alarm_needs_single_ack(at_bond, fault, code):
-    """펌웨어 래치 알람: HMI 순서(알람 확인 1회 → 고장 원인 제거 → RESET)로 한 번에 복구 (v1.0-rc2 수정)."""
+@pytest.mark.parametrize("gap_s", [1.0, 2.4])
+def test_fw_latched_alarm_needs_single_ack(at_bond, fault, code, gap_s):
+    """펌웨어 래치 알람: HMI 순서(알람 확인 1회 → 고장 원인 제거 → RESET)로 한 번에 복구하고,
+    RESET 직후 통신 지연 동안 남은 옛 상태 때문에 같은 알람이 다시 올라오지 않아야 한다 (v1.0-rc2 · rc3)."""
     rt = at_bond
     rt.command(Cmd.INJECT_FAULT, fault)
-    rt.run_for(3.0)
+    rt.run_for(6.0)
     assert code in codes(rt)
     rt.command(Cmd.ACK_ALARM)
-    rt.run_for(1.0)                                           # 확인 뒤 같은 알람이 다시 쌓이면 안 됨
+    rt.run_for(gap_s)                                         # 확인 뒤 같은 알람이 다시 쌓이면 안 됨
     assert [a["code"] for a in rt.seq.alarms.visible()].count(code) == 1
     rt.command(Cmd.CLEAR_FAULTS)
-    rt.run_for(1.0)
+    rt.run_for(gap_s)
     ok, msg = rt.command(Cmd.RESET)
     assert ok, msg
     rt.run_for(2.0)
-    assert rt.seq.step == Step.IDLE and not rt.seq.alarms.visible() and rt.sensors.safety_relay_ok
+    assert rt.seq.step == Step.IDLE, [a["code"] for a in rt.seq.alarms.visible()]
+    assert not rt.seq.alarms.visible() and rt.sensors.safety_relay_ok
 
 
 def test_qtime_exceeded_requalifies_then_faults(at_align):
@@ -247,3 +250,37 @@ def test_tool_change_locked_when_hot(at_bond):
 def test_start_rejected_while_running(at_bond):
     ok, _ = at_bond.command(Cmd.START)
     assert not ok
+
+
+def test_hmi_recovery_after_heater_short_stays_idle():
+    """HMI 경로(SimController, 60× 빨리감기 → 1×)에서 히터 단락 복구 후 RESET 직후 A010 이 다시 뜨지 않아야 한다 (v1.0-rc3).
+
+    rc2 까지는 RESET 때 펌웨어 알람 기억을 비워서, 통신 지연 동안 남은 옛 상태의 A010 이 다시 올라와 FAULT 로 돌아갔다.
+    """
+    from software.hmi.controller import SimController
+    rt = make_runtime(recipe=Recipe(name="test"))
+    c = SimController(rt)
+    c.submit(Cmd.SET_SIM_SPEED, 60)
+    c.submit(Cmd.START)
+    for _ in range(900):
+        c.advance(0.1)
+        if rt.seq.step == Step.BOND and rt.seq.hold_t is not None:
+            break
+    assert rt.seq.step == Step.BOND
+
+    def adv(sec):
+        for _ in range(int(sec * 10)):
+            c.advance(0.1)
+    c.submit(Cmd.SET_SIM_SPEED, 1)
+    adv(1.5)
+    c.submit(Cmd.INJECT_FAULT, "heater_short")
+    adv(6.6)
+    assert "A010" in codes(rt)
+    c.submit(Cmd.ACK_ALARM)
+    adv(2.4)
+    c.submit(Cmd.CLEAR_FAULTS)
+    adv(2.4)
+    c.submit(Cmd.RESET)
+    adv(2.0)
+    assert c.results[-1][2], c.results[-1]
+    assert rt.seq.step == Step.IDLE and not rt.seq.alarms.visible()

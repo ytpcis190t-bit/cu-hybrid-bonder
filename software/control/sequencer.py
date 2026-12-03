@@ -136,7 +136,7 @@ class ProcessSequencer:
         self.hold_t = None
         self.z_hold_mm = 0.0
         self._pending_events = []
-        self._fw_seen = set()
+        self._fw_seen = getattr(self, "_fw_seen", set())   # [수정 rc3] RESET 때 비우지 않음 (아래에서 정리)
 
     def _goto(self, step: Step, why=""):
         if getattr(self, "_skipped_in_step", 0.0) > 0:
@@ -307,6 +307,9 @@ class ProcessSequencer:
             if code not in self._fw_seen:
                 self._fw_seen.add(code)
                 self._alarm(code, "펌웨어")
+        # [수정 최인수 v1.0-rc3] 펌웨어가 더 이상 보고하지 않는 알람만 잊는다. 전에는 RESET 때 비워서,
+        # 통신 지연(5 ms) 동안 남아 있던 옛 상태의 A010 이 RESET 직후 다시 올라와 FAULT 로 돌아갔다.
+        self._fw_seen &= set(fw.fw_alarms)
         try:
             sp = self._run_step(dt)
         except Exception as e:  # 시퀀서 내부 예외도 안전하게 FAULT 로
