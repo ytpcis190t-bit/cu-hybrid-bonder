@@ -43,7 +43,7 @@
 - 원인: 진공 흡착은 대기압과의 차이로 고정하는 방식.
 - 해결: 웨이퍼 정전 척으로 변경 + 공정 순서를 "상압에서 가접합(5 N) → 배기 → 본딩"으로 변경.
 - 결과: 기말 시퀀서가 이 순서로 동작 (퍼지 → 환원 → 정렬 → 가접합 → 배기 → 본딩).
-- 확인: `hardware/cad/revb.py` 9번 부품(정전 척), `software/control/sequencer.py`, `simulation/compare/results/CMP_02_전체공정_사이클.png`.
+- 확인: `hardware/cad/revb.py` 9번 부품(정전 척), `software/control/sequencer.py`, `simulation/compare/results/CMP_02_full_cycle.png`.
 
 ## T05 · 홀더 핀 SUS가 400 °C에서 고착
 - 라벨: hw

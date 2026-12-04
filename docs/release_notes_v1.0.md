@@ -11,7 +11,7 @@
 |---|---|
 | `CuHybridBonder_HMI_v1.0_win64.zip` | HMI 실행 파일. 압축을 풀고 `CuHybridBonder_HMI.exe` 실행 (파이썬 설치 불필요, Windows 10/11 64-bit) |
 | `demo_v1.0_auto.mp4` | 시연 영상 3분 20초 (자막 포함): 정상 공정 → 비전 · 수율 → SR1 · SW · SR2 고장 → 통신 지연 |
-| `CMP_01_제어_안전_전후.png` · `CMP_02_전체공정_사이클.png` | 고도화 전후 비교 그림 |
+| `CMP_01_control_safety.png` · `CMP_02_full_cycle.png` | 고도화 전후 비교 그림 |
 
 ## 고도화 요약 (중간 → 기말)
 
