@@ -134,5 +134,5 @@
   "yield_pred_standard_30min": 0.934,
   "note": "본딩 유지 2 min 으로 단축해 그림 (표준 30 min 은 HMI 빨리감기로 같은 흐름). 2 min 은 Liu 모델상 접합 면적이 부족해 이 실행의 예측 수율은 낮다"
  },
- "wall_time_s": 18.1
+ "wall_time_s": 21.9
 }

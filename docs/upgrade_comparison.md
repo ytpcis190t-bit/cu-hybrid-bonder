@@ -32,13 +32,13 @@ python -m simulation.compare        # simulation/compare/results/ 에 그림 2�
 
 ## 2. 그림
 
-![CMP_01](../simulation/compare/results/CMP_01_제어_안전_전후.png)
+![CMP_01](../simulation/compare/results/CMP_01_control_safety.png)
 
 - ① 중간 발표의 2.8 °C는 열전대 지연이 없는 단순 모델 값이었다. 지연을 넣은 트윈에서는 히터에 쌓인 열 때문에 21 °C까지 넘었고, 목표 근처에서 궤적을 지수적으로 감속하고 PID 비교 기준을 열전대 지연만큼 늦춰(2자유도) 1.1 °C로 줄였다. → 트러블슈팅 Issue 후보
 - ② 트윈 · SIL의 하중 루프가 중간 발표보다 오버슈트가 작은 것은 접촉 · 잡음 모델이 다르기 때문이다. 핵심 변화는 숫자보다 **운용 규칙**: 지연을 실시간으로 재서 8 ms에서 경고, 11 ms에서 가압을 거부한다.
 - ③ 같은 MOSFET 단락에서 보호 계층을 하나씩 더했다. 히터 감시는 "출력 0인데 0.5 s에 +30 K"를 보고 SW 정지 요청 → SR1이 히터 전원을 끊는다. (배선 모델 `hardware/wiring/sim`의 710 → 304 °C와는 모델 · 응답 시간 가정이 달라 수치가 조금 다르다.)
 
-![CMP_02](../simulation/compare/results/CMP_02_전체공정_사이클.png)
+![CMP_02](../simulation/compare/results/CMP_02_full_cycle.png)
 
 - 퍼지 30 s → 환원 150 °C 127 s → 정렬 1 s → 가접합 5 N → 배기 133 s(10⁻³ Torr) → 본딩 250 °C · 44 N → 냉각 24 s → 언로드.
 - 표준 레시피(본딩 30 min)는 HMI의 정상상태 빨리감기로 같은 흐름을 돈다. 그림은 본딩 유지를 2 min으로 줄였다. 2 min이면 Liu 모델상 접합 면적이 부족해서, 이 실행만 놓고 보면 예측 수율이 낮게 나온다.

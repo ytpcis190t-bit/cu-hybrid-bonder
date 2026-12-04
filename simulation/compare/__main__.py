@@ -6,8 +6,8 @@
 '후'  = 기말: 디지털 트윈 + SIL 펌웨어 + HW 인터록 + 시퀀서 폐루프 결과
 
 출력
-  CMP_01_제어_안전_전후.png   온도 루프 · 통신 지연 · 히터 폭주 보호 계층
-  CMP_02_전체공정_사이클.png  시퀀서가 실제로 돌린 공정 1 사이클 (중간고사는 흐름도만 있었음)
+  CMP_01_control_safety.png   온도 루프 · 통신 지연 · 히터 폭주 보호 계층
+  CMP_02_full_cycle.png  시퀀서가 실제로 돌린 공정 1 사이클 (중간고사는 흐름도만 있었음)
   compare_results.json        보고서 · README 표에 쓰는 수치
 """
 import json
@@ -123,7 +123,7 @@ def control_and_safety(out: Path, res: dict):
     _style(ax)
 
     fig.tight_layout()
-    fig.savefig(out / "CMP_01_제어_안전_전후.png", facecolor="white")
+    fig.savefig(out / "CMP_01_control_safety.png", facecolor="white")
     plt.close(fig)
 
 
@@ -189,7 +189,7 @@ def full_cycle(out: Path, res: dict):
                      f"{c['result']} · {c['total_s']:.0f} s · 알람 {len(c['alarms'])}건 · 정렬 {'통과' if c['align_ok'] else '실패'}"
                      f"  (본딩 유지는 표준 30 min 대신 2 min으로 단축)", fontsize=10, color=INK, loc="left")
     fig.tight_layout()
-    fig.savefig(out / "CMP_02_전체공정_사이클.png", facecolor="white")
+    fig.savefig(out / "CMP_02_full_cycle.png", facecolor="white")
     plt.close(fig)
 
 
